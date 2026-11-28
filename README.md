@@ -2,7 +2,7 @@
 
 > 赛车游戏视觉自动驾驶 · 实时识别赛道与蓝色导航线、弯前制动、完成比赛
 
-**版本：v0.4.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
+**版本：v0.5.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
 
 ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识别蓝色导航线、拟合参考线、
 按曲率规划车速，在弯前提前制动，并通过虚拟 Xbox 360 / DualShock 4 手柄或键盘把控制量
@@ -18,10 +18,10 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 | 平台 | 文件 | GitHub | 国内加速（gh-proxy） |
 |---|---|---|---|
-| Windows 安装包 | `ARacing-0.4.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-setup.exe) |
-| Windows 便携版 | `ARacing-0.4.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-portable.zip) |
-| Android 伴侣 App | `ARacing-Companion-0.4.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-Companion-0.4.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-Companion-0.4.0.apk) |
-| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/SHA256SUMS.txt) |
+| Windows 安装包 | `ARacing-0.5.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe) |
+| Windows 便携版 | `ARacing-0.5.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip) |
+| Android 伴侣 App | `ARacing-Companion-0.5.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk) |
+| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/SHA256SUMS.txt) |
 
 **国内加速说明**
 
@@ -32,44 +32,51 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 **Android 端说明**
 
-`ARacing-Companion-0.4.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
+`ARacing-Companion-0.5.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
 速度、目标速度、FPS、路面状态、地图进度和弯前限速。它**不包含安卓端自动驾驶**。
 安卓端若要直接控制游戏，需要全新的 MediaProjection + Accessibility 架构，
 且很可能被 QQ飞车等游戏的反作弊限制，本版本不做承诺。
 
 ---
 
-## v0.4.0 功能
+## v0.5.0 功能
 
+- **设置持久化**：用户设置保存在 `%USERPROFILE%\.aracing\config.yaml`，更新、回退、
+  卸载重装都不会删除；启动时按天备份，设置页保存时再备份一次。
+- **配置分层**：`config.default.yaml` 是当前版本基线，用户设置是覆盖层；新版本新增
+  字段自动生效，旧版本不认识的字段会被裁剪，避免回退后启动失败。
+- **设置页**：可视化修改输入后端、虚拟手柄类型、遥测端口、最高/最低速度、导航线开关、
+  融合权重等；支持恢复默认、立即备份、打开用户配置。
+- **历史版本安装**：设置页列出历史版本，下载便携包并校验 SHA256，旁路安装到
+  `%USERPROFILE%\.aracing\versions\vX.Y.Z`，自动带入该版本支持的当前设置。
+- **历史归档**：[history/README.md](history/README.md) 记录各版本功能、修复与已知问题；
+  `history/versions.json` 提供安装包直链与校验值，源代码可用 Git tag 回退。
+- **安装包迁移**：升级时自动备份旧 `config.yaml` 并复制到用户设置目录。
 - **蓝色导航线跟随**：识别游戏目的地产生的蓝色箭头/连线（HSV 分割 + 分带聚类 + 线条拟合），
   路面与导航线同时有效时按 `route.blend` 融合；只看得到导航线时以 `only_speed_kmh`
   继续行驶，不会直接刹停。
 - **小地图兜底**：地面导航线和路面都丢失时，用左下角小地图的蓝色路线做弱左右提示，
   低速通过；重新回到路面/导航线后自动恢复。
-- **全宽下半屏抓屏**：默认抓取整屏宽度 + 屏幕下方 65%，完整保留蓝天以外的前方道路和
-  左下角小地图；处理分辨率仍为 640×360。
-- **路面参考色抗干扰**：新增前方中央采样块，并拒绝色度过高的草地/菜单/天空参考色；
-  调试覆盖层显示参考色色度 `REF`。
-- **可视化控制台**：仪表盘、启动/暂停/停止/重新采样、运行日志、设备诊断、更新页、关于页。
+- **全宽下半屏抓屏**：默认抓取整屏宽度 + 屏幕下方 65%，完整保留前方道路和左下角小地图。
+- **路面参考色抗干扰**：新增前方中央采样块，并拒绝色度过高的草地/菜单/天空参考色。
+- **可视化控制台**：仪表盘、启动/暂停/停止/重新采样、运行日志、设备诊断、设置、更新、关于。
 - **自动检查更新**：启动时检查 `update.json` 与 GitHub Releases；发现新版本只提示，
   由你决定是否打开下载页或国内镜像，不自动安装。
 - **输入设备增强**：虚拟 Xbox 360 / DualShock 4；物理手柄/方向盘 SDL 枚举与轴测试；
   虚拟手柄不可用时自动回退键盘。
 - **DXGI 高速抓屏**：bettercam 优先，mss 回退；本机 2560×1040 区域约 58 fps。
-- **路面感知**：Lab 颜色分割、多带扫描、二次曲线拟合，输出横向偏差、航向与曲率。
-- **预瞄转向与弯前制动**：按车速调整预瞄点；有赛道地图时按速度剖面提前减速。
+- **路面感知与弯前制动**：Lab 颜色分割、多带扫描、二次曲线拟合；有赛道地图时按速度剖面
+  提前减速。
 - **赛道建图**：从遥测 CSV 自动去重、分圈、闭合检测、重采样、曲率与速度剖面。
 - **Forza 遥测**：支持 FH4/FH5/FH6 的 324 字节包和 311 字节旧包。
 - **安全机制**：窗口锁定、F8 暂停、F9 退出、F10 调试覆盖层、失焦/暂停立即空挡。
-- **调试与记录**：覆盖层显示路面掩码、导航线掩码、参考线、控制量与地图状态；
-  CSV 记录遥测/视觉/导航线/控制量。
 - **Android 伴侣**：PC 端只读 HTTP 状态服务，手机端实时查看。
 
 ---
 
 ## 快速开始（安装包）
 
-1. 下载并运行 `ARacing-0.4.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
+1. 下载并运行 `ARacing-0.5.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
 2. 建议先运行开始菜单里的 **ARacing 设备自检**，确认抓屏、遥测端口和手柄。
 3. 虚拟手柄（Xbox 360 / DualShock 4）需要 [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases)；
    没有驱动时可在 `config.yaml` 中把 `input.backend` 改为 `keyboard`，或保持
@@ -95,10 +102,34 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 - 仪表盘：速度 / 目标速度 / FPS / 遥测 / 路面 / 导航线 / 小地图 / 地图，以及启动、
   暂停、重新采样、停止按钮。启动时会把 FH5 窗口自动切到前台。
 - 设备与输入：物理手柄/方向盘枚举、轴数据、键盘映射、按键测试、虚拟手柄测试。
+- 设置：常用驾驶/输入/遥测/导航线参数、设置备份、历史版本安装与启动。
 - 更新：检查新版本、查看发布说明、打开下载页或国内镜像。
 - 关于：热键、数据目录、免责声明。
 - 勾选“仅记录（dry-run）”时只写日志和显示建议，不发送输入，适合采集参考圈。
 - 控制台通过本机 HTTP 控制接口启停子进程；暂停/停止/重新采样接口仅允许本机访问。
+
+### 设置持久化与历史版本
+
+用户设置不再依赖安装目录：
+
+| 内容 | 路径 |
+|---|---|
+| 用户设置（优先） | `%USERPROFILE%\.aracing\config.yaml` |
+| 设置自动备份 | `%USERPROFILE%\.aracing\backups\` |
+| 历史版本 | `%USERPROFILE%\.aracing\versions\` |
+| 历史安装包 | `%USERPROFILE%\.aracing\downloads\` |
+
+- 启动时自动按天备份用户设置；在“设置”页保存时再备份一次，默认保留最近 20 份。
+- 更新或回退版本不会删除用户设置；安装包升级时会先把旧 `config.yaml` 复制到用户目录。
+- 历史版本以便携包旁路安装，不覆盖当前版本；启动前按目标版本的配置结构合并当前设置。
+- 各版本功能、修复、已知问题与安装包校验值见 [history/README.md](history/README.md)。
+- 命令行也可以管理历史版本：
+
+```powershell
+py -3.13 -m aracing history list
+py -3.13 -m aracing history install 0.3.0 --launch
+py -3.13 -m aracing history download --all
+```
 
 ### 自动检查更新
 
@@ -286,6 +317,23 @@ GitHub API 或加速域名在当前网络不可达。可稍后重试，或手动
 先确认 `route.blend` 是否过高而路面本身可靠；再到“设备与输入”页确认虚拟手柄方向轴正常。
 需要时降低 `route.blend` 或 `route.route_gain`，或点击“重新采样路面”。
 
+**更新/回退后设置丢失**
+v0.5.0 起请使用“设置”页保存，设置会写入 `%USERPROFILE%\.aracing\config.yaml`；
+更新/回退不会删除。若仍丢失，检查该文件是否存在，以及
+`%USERPROFILE%\.aracing\backups\` 中最新的备份。安装旧版本前，应用会把当前设置
+合并成该版本兼容的配置。
+
+**历史版本安装失败**
+历史版本安装需要网络；程序会依次尝试 GitHub 与 gh-proxy 镜像。若全部失败，
+可在“设置 → 历史版本”点击“打开 Releases”手动下载便携包。下载失败或 SHA256
+不一致的文件会被自动删除，不会执行。安装目录位于
+`%USERPROFILE%\.aracing\versions\`。
+
+**如何回退到旧版本**
+在“设置 → 历史版本”选择版本并点击“安装并启动”即可旁路回退；当前版本不受影响。
+源代码回退使用 `git checkout v0.3.0`。完整说明见
+[history/README.md](history/README.md)。
+
 **地图不生效**
 确认 `track.enabled=true`、JSON 路径正确、赛道和方向一致；看覆盖层 `ERR` 是否
 超过 `track.max_localization_error_m`。
@@ -300,6 +348,16 @@ GitHub API 或加速域名在当前网络不可达。可稍后重试，或手动
 ---
 
 ## 版本信息
+
+### v0.5.0
+
+- 设置持久化：用户设置独立存放，更新/回退/重装不丢失，自动备份
+- 配置分层与字段裁剪，兼容新旧版本配置
+- 设置页：常用参数修改、恢复默认、立即备份
+- 历史版本旁路安装：下载、SHA256 校验、兼容配置合并、一键启动
+- 仓库新增 `history/` 历史归档与版本清单
+- 安装包升级自动迁移旧配置
+- 70 个单元/集成测试与合成路况闭环自检
 
 ### v0.4.0
 
@@ -341,6 +399,8 @@ aracing/
   perception/       路面分割、蓝色导航线/小地图检测与参考线拟合
   control/          预瞄转向、导航线融合、速度规划、油门刹车
   track.py          赛道建图、定位、弯前制动
+  settings_store.py 配置分层、用户设置持久化与备份
+  history.py        历史版本下载、校验与旁路安装
   input/            虚拟手柄 / 键盘 / mock
   gui.py            可视化控制台
   devices.py        物理手柄/方向盘枚举
@@ -348,6 +408,7 @@ aracing/
   status_server.py  只读状态 + 本机控制
   app.py            主循环、安全机制、日志
   sim.py            合成路况验证
+history/            历史版本说明、入口配置与校验值
 android/            Android 伴侣 App（纯框架 Java，无 Gradle 依赖）
 packaging/          PyInstaller/Inno Setup/图标/版本信息
 update.json         更新检查清单
@@ -359,8 +420,11 @@ tests/              单元与集成测试
 ```powershell
 py -3.13 -m unittest discover -s tests
 py -3.13 -m PyInstaller --noconfirm --clean aracing.spec
+Copy-Item config.yaml,config.default.yaml,README.md -Destination dist\ARacing -Force
+Copy-Item packaging\start_autodrive.cmd,packaging\device_check.cmd -Destination dist\ARacing -Force
+Copy-Item history -Destination dist\ARacing -Recurse -Force
 # 需要 Android SDK build-tools 34 与 platform 35：
-powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing -Version 0.4.0
+powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing -Version 0.5.0
 ISCC.exe packaging\aracing.iss
 ```
 

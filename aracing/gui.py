@@ -24,9 +24,23 @@ from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from . import __version__
+from . import history as history_mod
 from .config import Config, ConfigError, InputConfig
 from .devices import PhysicalDevice, list_physical_devices, read_axes
 from .input import create_input
+from .settings_store import (
+    BACKUP_DIR,
+    USER_CONFIG,
+    VERSIONS_DIR,
+    backup_file,
+    default_config_path,
+    load_effective_config,
+    load_gui_settings,
+    read_effective,
+    restore_defaults,
+    save_gui_settings,
+    save_user_config,
+)
 from .updater import UpdateError, UpdateInfo, check_for_update
 
 BG = "#eef2f7"
@@ -41,8 +55,6 @@ WARN = "#d97706"
 FONT = ("Microsoft YaHei UI", 10)
 FONT_SMALL = ("Microsoft YaHei UI", 9)
 FONT_MONO = ("Consolas", 9)
-
-SETTINGS_PATH = Path.home() / ".aracing" / "gui_settings.json"
 
 
 def _hide_console() -> None:
@@ -69,23 +81,33 @@ def _app_dir() -> Path:
 
 
 class RacingGui:
-    def __init__(self, root: tk.Tk, config_path: Path, cfg: Config, initial_page: str = "dashboard") -> None:
+    def __init__(
+        self,
+        root: tk.Tk,
+        config_path: Path,
+        cfg: Config,
+        initial_page: str = "dashboard",
+        app_dir: Path | None = None,
+    ) -> None:
         self.root = root
         self.config_path = config_path
         self.cfg = cfg
         self.initial_page = initial_page
-        self.app_dir = _app_dir()
+        self.app_dir = Path(app_dir) if app_dir is not None else _app_dir()
         self.child: subprocess.Popen | None = None
         self.poller: threading.Thread | None = None
         self.poller_stop = threading.Event()
         self.status_queue: queue.Queue = queue.Queue()
         self.log_queue: queue.Queue = queue.Queue()
         self.result_queue: queue.Queue = queue.Queue()
+        self.history_queue: queue.Queue = queue.Queue()
         self.last_status: dict = {}
         self.devices: list[PhysicalDevice] = []
         self.device_warning: str | None = None
         self.update_info: UpdateInfo | None = None
         self.update_thread: threading.Thread | None = None
+        self.history_versions: dict[str, history_mod.HistoryVersion] = {}
+        self.history_busy = False
         self.settings = self._load_settings()
         self._running = False
         self._paused = False
@@ -108,19 +130,10 @@ class RacingGui:
     # ---------- settings ----------
 
     def _load_settings(self) -> dict:
-        try:
-            if SETTINGS_PATH.exists():
-                return json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
-        except Exception:
-            pass
-        return {"auto_update": True, "skipped_version": ""}
+        return load_gui_settings()
 
     def _save_settings(self) -> None:
-        try:
-            SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-            SETTINGS_PATH.write_text(json.dumps(self.settings, ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception:
-            pass
+        save_gui_settings(self.settings)
 
     # ---------- style / ui ----------
 
@@ -176,17 +189,20 @@ class RacingGui:
         self.notebook.pack(fill="both", expand=True, padx=18, pady=14)
         self.dashboard = tk.Frame(self.notebook, bg=BG)
         self.device_page = tk.Frame(self.notebook, bg=BG)
+        self.settings_page = tk.Frame(self.notebook, bg=BG)
         self.update_page = tk.Frame(self.notebook, bg=BG)
         self.about_page = tk.Frame(self.notebook, bg=BG)
         self.notebook.add(self.dashboard, text="仪表盘")
         self.notebook.add(self.device_page, text="设备与输入")
+        self.notebook.add(self.settings_page, text="设置")
         self.notebook.add(self.update_page, text="更新")
         self.notebook.add(self.about_page, text="关于")
         self._build_dashboard()
         self._build_devices()
+        self._build_settings()
         self._build_update_page()
         self._build_about()
-        pages = {"dashboard": 0, "devices": 1, "update": 2, "about": 3}
+        pages = {"dashboard": 0, "devices": 1, "settings": 2, "update": 3, "about": 4}
         self.notebook.select(pages.get(self.initial_page, 0))
 
     def _card(self, parent: tk.Widget, key: str, title: str) -> tk.Frame:
@@ -229,8 +245,8 @@ class RacingGui:
 
         options = tk.Frame(self.dashboard, bg=BG)
         options.pack(fill="x", padx=13, pady=(8, 0))
-        self.debug_var = tk.BooleanVar(value=False)
-        self.dry_var = tk.BooleanVar(value=False)
+        self.debug_var = tk.BooleanVar(value=bool(self.settings.get("debug", False)))
+        self.dry_var = tk.BooleanVar(value=bool(self.settings.get("dry_run", False)))
         tk.Checkbutton(options, text="显示视觉调试窗口", variable=self.debug_var, bg=BG, fg=TEXT,
                        activebackground=BG, font=FONT_SMALL).pack(side="left")
         tk.Checkbutton(options, text="仅记录（dry-run，不发输入）", variable=self.dry_var, bg=BG, fg=TEXT,
@@ -315,6 +331,350 @@ class RacingGui:
                  bg=CARD, fg=MUTED, font=FONT_SMALL, justify="left",
                  wraplength=330).pack(anchor="w", padx=14, pady=(14, 12))
 
+    def _build_settings(self) -> None:
+        wrapper = tk.Frame(self.settings_page, bg=BG)
+        wrapper.pack(fill="both", expand=True, padx=8, pady=8)
+        wrapper.columnconfigure(0, weight=2)
+        wrapper.columnconfigure(1, weight=3)
+        wrapper.rowconfigure(0, weight=1)
+
+        left = tk.Frame(wrapper, bg=CARD)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+        tk.Label(left, text="驾驶与输入设置", bg=CARD, fg=TEXT,
+                 font=(FONT[0], 12, "bold")).pack(anchor="w", padx=18, pady=(16, 2))
+        tk.Label(left, text="保存后写入用户设置，更新/回退版本都不会丢失；重新开始自动驾驶后生效。",
+                 bg=CARD, fg=MUTED, font=FONT_SMALL, wraplength=390, justify="left").pack(
+            anchor="w", padx=18, pady=(0, 10))
+
+        form = tk.Frame(left, bg=CARD)
+        form.pack(fill="x", padx=18)
+        form.columnconfigure(1, weight=1)
+
+        self.set_backend = tk.StringVar()
+        self.set_gamepad = tk.StringVar()
+        self.set_fallback = tk.BooleanVar()
+        self.set_telemetry = tk.BooleanVar()
+        self.set_port = tk.StringVar()
+        self.set_max_speed = tk.StringVar()
+        self.set_min_speed = tk.StringVar()
+        self.set_route = tk.BooleanVar()
+        self.set_blend = tk.StringVar()
+        self.set_route_speed = tk.StringVar()
+
+        row = 0
+        row = self._form_row(form, row, "输入后端", ttk.Combobox(
+            form, textvariable=self.set_backend, values=["gamepad", "keyboard", "mock"],
+            state="readonly", width=16))
+        row = self._form_row(form, row, "虚拟手柄类型", ttk.Combobox(
+            form, textvariable=self.set_gamepad, values=["xbox360", "dualshock4"],
+            state="readonly", width=16))
+        row = self._form_row(form, row, "手柄失败回退键盘", tk.Checkbutton(
+            form, variable=self.set_fallback, bg=CARD, activebackground=CARD,
+            text="开启", font=FONT_SMALL))
+        row = self._form_row(form, row, "接收遥测", tk.Checkbutton(
+            form, variable=self.set_telemetry, bg=CARD, activebackground=CARD,
+            text="开启", font=FONT_SMALL))
+        row = self._form_row(form, row, "遥测端口", ttk.Entry(form, textvariable=self.set_port, width=18))
+        row = self._form_row(form, row, "最高速度 km/h", ttk.Entry(form, textvariable=self.set_max_speed, width=18))
+        row = self._form_row(form, row, "最低速度 km/h", ttk.Entry(form, textvariable=self.set_min_speed, width=18))
+        row = self._form_row(form, row, "蓝色导航线跟随", tk.Checkbutton(
+            form, variable=self.set_route, bg=CARD, activebackground=CARD,
+            text="开启", font=FONT_SMALL))
+        row = self._form_row(form, row, "导航线融合权重", ttk.Entry(form, textvariable=self.set_blend, width=18))
+        row = self._form_row(form, row, "仅导航线速度 km/h", ttk.Entry(form, textvariable=self.set_route_speed, width=18))
+
+        buttons = tk.Frame(left, bg=CARD)
+        buttons.pack(fill="x", padx=18, pady=(16, 6))
+        ttk.Button(buttons, text="保存设置", style="Accent.TButton",
+                   command=self._save_settings_from_form).pack(side="left")
+        ttk.Button(buttons, text="恢复默认", command=self._restore_defaults).pack(side="left", padx=8)
+        ttk.Button(buttons, text="打开用户配置", command=lambda: self._open_path(USER_CONFIG)).pack(side="left")
+
+        self.settings_status = tk.Label(left, text="", bg=CARD, fg=MUTED, font=FONT_SMALL,
+                                        wraplength=390, justify="left")
+        self.settings_status.pack(anchor="w", padx=18, pady=(4, 16))
+
+        right = tk.Frame(wrapper, bg=CARD)
+        right.grid(row=0, column=1, sticky="nsew")
+        tk.Label(right, text="设置数据与历史版本", bg=CARD, fg=TEXT,
+                 font=(FONT[0], 12, "bold")).pack(anchor="w", padx=18, pady=(16, 4))
+        paths = (
+            f"默认配置：{default_config_path(self.app_dir)}\n"
+            f"用户设置：{USER_CONFIG}\n"
+            f"自动备份：{BACKUP_DIR}\n"
+            f"历史版本：{VERSIONS_DIR}"
+        )
+        tk.Label(right, text=paths, bg=CARD, fg=MUTED, font=FONT_SMALL,
+                 justify="left", wraplength=560).pack(anchor="w", padx=18)
+        backup_row = tk.Frame(right, bg=CARD)
+        backup_row.pack(fill="x", padx=18, pady=(8, 10))
+        ttk.Button(backup_row, text="立即备份设置", command=self._backup_now).pack(side="left")
+        ttk.Button(backup_row, text="打开备份目录", command=lambda: self._open_path(BACKUP_DIR)).pack(side="left", padx=8)
+
+        tk.Label(right, text="历史版本（旁路安装，不覆盖当前版本；自动带入兼容设置）",
+                 bg=CARD, fg=TEXT, font=(FONT[0], 10, "bold")).pack(anchor="w", padx=18, pady=(4, 4))
+        columns = ("version", "date", "status", "summary")
+        self.history_tree = ttk.Treeview(right, columns=columns, show="headings", height=7)
+        for column, title, width in (
+            ("version", "版本", 64), ("date", "日期", 88),
+            ("status", "状态", 76), ("summary", "说明", 330),
+        ):
+            self.history_tree.heading(column, text=title)
+            self.history_tree.column(column, width=width, anchor="w")
+        self.history_tree.pack(fill="both", expand=True, padx=18, pady=(0, 6))
+        self.history_tree.bind("<<TreeviewSelect>>", self._on_history_select)
+
+        history_buttons = tk.Frame(right, bg=CARD)
+        history_buttons.pack(fill="x", padx=18, pady=(0, 4))
+        ttk.Button(history_buttons, text="刷新列表", command=self._refresh_history).pack(side="left")
+        ttk.Button(history_buttons, text="安装并启动", command=lambda: self._install_history(True)).pack(
+            side="left", padx=8)
+        ttk.Button(history_buttons, text="仅安装", command=lambda: self._install_history(False)).pack(side="left")
+        ttk.Button(history_buttons, text="启动已安装", command=self._launch_history).pack(side="left", padx=8)
+        ttk.Button(history_buttons, text="删除", command=self._remove_history).pack(side="left")
+        ttk.Button(history_buttons, text="打开 Releases", command=self._open_history_releases).pack(side="right")
+
+        self.history_status = tk.Label(right, text="正在读取历史版本清单 ...", bg=CARD, fg=MUTED,
+                                       font=FONT_SMALL, wraplength=560, justify="left")
+        self.history_status.pack(anchor="w", padx=18, pady=(4, 14))
+
+        self._load_settings_form()
+        self._refresh_history()
+
+    def _form_row(self, parent: tk.Frame, row: int, label: str, widget: tk.Widget) -> int:
+        tk.Label(parent, text=label, bg=CARD, fg=TEXT, font=FONT_SMALL).grid(
+            row=row, column=0, sticky="w", pady=4, padx=(0, 14))
+        widget.grid(row=row, column=1, sticky="w", pady=4)
+        return row + 1
+
+    def _load_settings_form(self) -> None:
+        cfg = self.cfg
+        self.set_backend.set(cfg.input.backend)
+        self.set_gamepad.set(cfg.input.gamepad_type)
+        self.set_fallback.set(bool(cfg.input.fallback_to_keyboard))
+        self.set_telemetry.set(bool(cfg.telemetry.enabled))
+        self.set_port.set(str(cfg.telemetry.port))
+        self.set_max_speed.set(f"{cfg.control.max_speed_kmh:g}")
+        self.set_min_speed.set(f"{cfg.control.min_speed_kmh:g}")
+        self.set_route.set(bool(cfg.route.enabled))
+        self.set_blend.set(f"{cfg.route.blend:g}")
+        self.set_route_speed.set(f"{cfg.route.only_speed_kmh:g}")
+
+    def _collect_settings_raw(self) -> dict:
+        raw = read_effective(self.app_dir)
+
+        def number(var: tk.StringVar, label: str) -> float:
+            try:
+                return float(var.get().strip())
+            except ValueError as exc:
+                raise ValueError(f"{label} 必须是数字") from exc
+
+        port = number(self.set_port, "遥测端口")
+        if not port.is_integer():
+            raise ValueError("遥测端口必须是整数")
+        raw.setdefault("input", {})
+        raw["input"]["backend"] = self.set_backend.get().strip().lower()
+        raw["input"]["gamepad_type"] = self.set_gamepad.get().strip().lower()
+        raw["input"]["fallback_to_keyboard"] = bool(self.set_fallback.get())
+        raw.setdefault("telemetry", {})
+        raw["telemetry"]["enabled"] = bool(self.set_telemetry.get())
+        raw["telemetry"]["port"] = int(port)
+        raw.setdefault("control", {})
+        raw["control"]["max_speed_kmh"] = number(self.set_max_speed, "最高速度")
+        raw["control"]["min_speed_kmh"] = number(self.set_min_speed, "最低速度")
+        raw.setdefault("route", {})
+        raw["route"]["enabled"] = bool(self.set_route.get())
+        raw["route"]["blend"] = number(self.set_blend, "融合权重")
+        raw["route"]["only_speed_kmh"] = number(self.set_route_speed, "仅导航线速度")
+        return raw
+
+    def _save_settings_from_form(self) -> None:
+        try:
+            raw = self._collect_settings_raw()
+            cfg = Config.from_raw(raw)
+            path = save_user_config(raw, self.app_dir)
+        except (ValueError, ConfigError, OSError) as exc:
+            messagebox.showerror("保存设置失败", str(exc))
+            return
+        self.cfg = cfg
+        self._load_settings_form()
+        self._refresh_devices()
+        note = "，重新开始自动驾驶后生效" if self._running else ""
+        self.settings_status.configure(text=f"已保存到 {path}{note}", fg=OK)
+        self._log(f"设置已保存: {path}")
+
+    def _restore_defaults(self) -> None:
+        if not messagebox.askyesno("恢复默认设置", "将用当前版本的默认配置覆盖用户设置（会先自动备份）。继续？"):
+            return
+        try:
+            path = restore_defaults(self.app_dir)
+            cfg, _, _ = load_effective_config(self.app_dir)
+        except (ConfigError, OSError) as exc:
+            messagebox.showerror("恢复失败", str(exc))
+            return
+        self.cfg = cfg
+        self._load_settings_form()
+        self._refresh_devices()
+        self.settings_status.configure(text=f"已恢复默认设置：{path}", fg=OK)
+        self._log("已恢复默认设置")
+
+    def _backup_now(self) -> None:
+        path = backup_file(USER_CONFIG, label="manual")
+        if path is None:
+            messagebox.showwarning("备份设置", "用户设置文件不存在，暂无内容可备份。")
+            return
+        self.settings_status.configure(text=f"已备份到 {path}", fg=OK)
+
+    def _refresh_history(self) -> None:
+        for item in self.history_tree.get_children():
+            self.history_tree.delete(item)
+        self.history_versions.clear()
+        try:
+            versions = history_mod.load_versions(self.app_dir)
+        except history_mod.HistoryError as exc:
+            self.history_status.configure(text=str(exc), fg=WARN)
+            return
+        for version in versions:
+            self.history_versions[version.version] = version
+            self.history_tree.insert(
+                "", "end", iid=version.version,
+                values=(
+                    f"v{version.version}",
+                    version.published_at or "--",
+                    "已安装" if history_mod.installed_exe(version.version) else "--",
+                    version.summary,
+                ),
+            )
+        self.history_status.configure(
+            text=f"共 {len(versions)} 个历史版本。安装位置：{VERSIONS_DIR}", fg=MUTED
+        )
+
+    def _selected_history(self) -> history_mod.HistoryVersion | None:
+        selection = self.history_tree.selection()
+        if not selection:
+            return None
+        return self.history_versions.get(selection[0])
+
+    def _on_history_select(self, _event=None) -> None:
+        version = self._selected_history()
+        if version is None:
+            return
+        notes = "\n".join(f"· {note}" for note in version.notes)
+        self.history_status.configure(
+            text=f"v{version.version}：{version.summary}\n{notes}", fg=TEXT
+        )
+
+    def _open_history_releases(self) -> None:
+        version = self._selected_history()
+        url = version.release_url if version else "https://github.com/Alinyu330/aracing/releases"
+        webbrowser.open(url)
+
+    def _install_history(self, launch: bool) -> None:
+        version = self._selected_history()
+        if version is None:
+            messagebox.showinfo("历史版本", "请先在列表中选择一个版本。")
+            return
+        if self.child is not None and self.child.poll() is None:
+            messagebox.showinfo("历史版本", "请先停止当前自动驾驶，再安装/启动历史版本，避免输入冲突。")
+            return
+        if self.history_busy:
+            messagebox.showinfo("历史版本", "正在下载/安装，请稍候。")
+            return
+        asset = version.portable
+        if asset is None:
+            messagebox.showerror("历史版本", "该版本没有便携包，无法旁路安装。")
+            return
+        installed = history_mod.installed_exe(version.version)
+        if installed is not None:
+            if not messagebox.askyesno(
+                "重新安装",
+                f"v{version.version} 已安装。是否删除后重新下载安装？\n（该版本目录中的手动修改会被覆盖）",
+            ):
+                return
+        size_mb = asset.size / (1024 * 1024) if asset.size else 0
+        if not messagebox.askyesno(
+            "安装历史版本",
+            f"将下载 v{version.version} 便携包（约 {size_mb:.0f} MB），校验 SHA256 后安装到：\n"
+            f"{history_mod.install_dir(version.version)}\n\n"
+            "不会覆盖当前版本，当前设置会合并到该版本的配置中。继续？",
+        ):
+            return
+        self.history_busy = True
+        self.history_status.configure(text=f"准备安装 v{version.version} ...", fg=TEXT)
+
+        def worker() -> None:
+            try:
+                exe = history_mod.install_version(
+                    version, self.app_dir, overwrite=True,
+                    progress=lambda phase, done, total: self.history_queue.put(
+                        ("progress", phase, done, total)
+                    ),
+                )
+            except Exception as exc:
+                self.result_queue.put(("history_error", str(exc), version))
+            else:
+                self.result_queue.put(("history_done", (exe, launch), version))
+
+        threading.Thread(target=worker, daemon=True, name="gui-history-install").start()
+
+    def _launch_history(self) -> None:
+        version = self._selected_history()
+        if version is None:
+            messagebox.showinfo("历史版本", "请先在列表中选择一个版本。")
+            return
+        if self.child is not None and self.child.poll() is None:
+            messagebox.showinfo("历史版本", "请先停止当前自动驾驶，再启动历史版本，避免输入冲突。")
+            return
+        exe = history_mod.installed_exe(version.version)
+        if exe is None:
+            messagebox.showinfo("历史版本", f"v{version.version} 尚未安装，请先点击“安装并启动”。")
+            return
+        try:
+            history_mod.launch_version(exe, version)
+        except Exception as exc:
+            messagebox.showerror("启动历史版本失败", str(exc))
+            return
+        self._log(f"已启动历史版本 v{version.version}: {exe}")
+        self.history_status.configure(text=f"已启动 v{version.version}", fg=OK)
+
+    def _remove_history(self) -> None:
+        version = self._selected_history()
+        if version is None:
+            messagebox.showinfo("历史版本", "请先在列表中选择一个版本。")
+            return
+        if not messagebox.askyesno("删除历史版本", f"删除已安装的 v{version.version}？"):
+            return
+        if history_mod.remove_version(version.version):
+            self._log(f"已删除历史版本 v{version.version}")
+            self._refresh_history()
+            self.history_status.configure(text=f"已删除 v{version.version}", fg=OK)
+        else:
+            self.history_status.configure(text=f"v{version.version} 未安装", fg=WARN)
+
+    def _on_history_done(self, payload, version: history_mod.HistoryVersion) -> None:
+        self.history_busy = False
+        exe, launch = payload
+        self._refresh_history()
+        self.history_status.configure(text=f"v{version.version} 已安装：{exe}", fg=OK)
+        self._log(f"历史版本 v{version.version} 已安装: {exe}")
+        if launch:
+            try:
+                history_mod.launch_version(exe, version)
+            except Exception as exc:
+                messagebox.showerror("启动历史版本失败", str(exc))
+                return
+            self.history_status.configure(text=f"v{version.version} 已安装并启动", fg=OK)
+        else:
+            messagebox.showinfo(
+                "安装完成",
+                f"v{version.version} 已安装到：\n{exe.parent}\n\n可在“启动已安装”中再次打开。",
+            )
+
+    def _on_history_error(self, message: str, _version) -> None:
+        self.history_busy = False
+        self.history_status.configure(text=f"安装失败：{message}", fg=WARN)
+        messagebox.showerror("历史版本安装失败", message)
+
     def _build_update_page(self) -> None:
         card = tk.Frame(self.update_page, bg=CARD)
         card.pack(fill="both", expand=True, padx=8, pady=8)
@@ -355,9 +715,14 @@ class RacingGui:
             "F9  退出自动驾驶\n"
             "F10 显示 / 隐藏视觉调试窗口\n\n"
             "数据目录\n"
-            f"配置：{self.config_path}\n"
+            f"用户设置：{self.config_path}\n"
+            f"设置备份：{BACKUP_DIR}\n"
+            f"历史版本：{VERSIONS_DIR}\n"
             f"日志：{self.app_dir / 'logs'}\n"
             f"赛道：{self.app_dir / 'tracks'}\n\n"
+            "设置与回退\n"
+            "更新/回退版本不会删除用户设置；在“设置”页可修改、备份和恢复默认。\n"
+            "“设置 → 历史版本”可旁路安装并启动旧版本，不覆盖当前安装。\n\n"
             "免责声明\n"
             "仅供学习、研究与单人/离线游戏使用。自动驾驶可能导致碰撞或比赛失败；\n"
             "在线模式使用自动化可能违反游戏规则或触发反作弊，风险由使用者自行承担。\n"
@@ -383,6 +748,19 @@ class RacingGui:
             pass
         try:
             while True:
+                kind, phase, done, total = self.history_queue.get_nowait()
+                if kind == "progress":
+                    if total > 0:
+                        percent = min(100, int(done * 100 / total))
+                        self.history_status.configure(
+                            text=f"{phase} {percent}%   （{done / 1048576:.1f}/{total / 1048576:.1f} MB）"
+                        )
+                    else:
+                        self.history_status.configure(text=f"{phase} ...")
+        except queue.Empty:
+            pass
+        try:
+            while True:
                 status = self.status_queue.get_nowait()
                 self.last_status = status or {}
                 self._apply_status(self.last_status)
@@ -398,6 +776,10 @@ class RacingGui:
                 elif kind == "device_test":
                     ok = bool(extra)
                     (messagebox.showinfo if ok else messagebox.showerror)("虚拟手柄测试", str(payload))
+                elif kind == "history_done":
+                    self._on_history_done(payload, extra)
+                elif kind == "history_error":
+                    self._on_history_error(str(payload), extra)
                 elif kind == "refreshed":
                     pass
         except queue.Empty:
@@ -532,6 +914,9 @@ class RacingGui:
         if self._probe_status():
             messagebox.showwarning("已有实例", "检测到已运行的 ARacing 实例，请先退出旧实例，或在旧窗口操作。")
             return
+        self.settings["debug"] = bool(self.debug_var.get())
+        self.settings["dry_run"] = bool(self.dry_var.get())
+        self._save_settings()
         if getattr(sys, "frozen", False):
             cmd = [sys.executable, "run"]
         else:
@@ -826,6 +1211,9 @@ class RacingGui:
             messagebox.showerror("打开失败", str(exc))
 
     def _on_close(self) -> None:
+        self.settings["debug"] = bool(self.debug_var.get())
+        self.settings["dry_run"] = bool(self.dry_var.get())
+        self._save_settings()
         if self.child is not None and self.child.poll() is None:
             if not messagebox.askyesno("退出 ARacing", "自动驾驶仍在运行，是否停止并退出？"):
                 return
@@ -836,18 +1224,25 @@ class RacingGui:
 
 def main(config_path: str | Path | None = None, page: str = "dashboard") -> int:
     _hide_console()
-    path = Path(config_path) if config_path else _default_config_path()
-    if not path.exists():
-        path = _default_config_path()
+    app_dir = _app_dir()
+    user_path = USER_CONFIG
     try:
-        cfg = Config.load(path)
-    except ConfigError as exc:
+        if config_path:
+            path = Path(config_path)
+            if path.exists() and path.resolve() != (app_dir / "config.yaml").resolve():
+                user_path = path
+                cfg = Config.load_effective(default_config_path(app_dir), user_path)
+            else:
+                cfg, _, user_path = load_effective_config(app_dir)
+        else:
+            cfg, _, user_path = load_effective_config(app_dir)
+    except (ConfigError, OSError) as exc:
         root = tk.Tk()
         root.withdraw()
         messagebox.showerror("配置错误", str(exc))
         root.destroy()
         return 2
     root = tk.Tk()
-    RacingGui(root, path, cfg, initial_page=page)
+    RacingGui(root, user_path, cfg, initial_page=page, app_dir=app_dir)
     root.mainloop()
     return 0

@@ -19,6 +19,13 @@ class CliTests(unittest.TestCase):
         self.assertEqual(args.command, "gui")
         args = parser.parse_args(["update", "--open"])
         self.assertTrue(args.open)
+        args = parser.parse_args(["history", "install", "0.3.0", "--launch"])
+        self.assertEqual(args.command, "history")
+        self.assertEqual(args.history_command, "install")
+        self.assertEqual(args.version, "0.3.0")
+        self.assertTrue(args.launch)
+        args = parser.parse_args(["history", "download", "--all"])
+        self.assertTrue(args.all)
 
 
 if __name__ == "__main__":

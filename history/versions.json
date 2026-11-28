@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "repository": "Alinyu330/aracing",
+  "updated_at": "2026-11-28",
+  "install_mode": "portable-side-by-side",
+  "install_note": "历史版本以便携包形式安装到 %USERPROFILE%\\.aracing\\versions，不覆盖当前版本；启动前会按该版本配置结构合并当前设置。",
+  "versions": [
+    {
+      "version": "0.2.0",
+      "published_at": "2026-11-28",
+      "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.2.0",
+      "summary": "首个公开版本：视觉感知、预瞄转向、赛道建图与弯前制动",
+      "notes": [
+        "路面视觉识别、预瞄转向、曲率限速",
+        "Forza FH4/FH5/FH6 遥测（324B / 311B）",
+        "赛道建图、速度剖面、弯前制动",
+        "虚拟手柄 / 键盘输入",
+        "Windows 安装包、便携版、Android 伴侣 App",
+        "已知限制：无 GUI、默认只抓屏幕下方中央区域，不支持蓝色导航线跟随"
+      ],
+      "launch_args": ["run", "--debug"],
+      "has_gui": false,
+      "config": "configs/v0.2.0.yaml",
+      "assets": {
+        "portable": {
+          "name": "ARacing-0.2.0-win64-portable.zip",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-portable.zip",
+          "sha256": "3a14a061b378596384f5ad99bb857823e8f8674f9ee2ab77d8645b57ba19073e",
+          "size": 73780362
+        },
+        "setup": {
+          "name": "ARacing-0.2.0-win64-setup.exe",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-setup.exe",
+          "sha256": "a310be890fc699718190e5cd7c3247c60a500fa2528e8a722786696f0ec598fe",
+          "size": 53447586
+        },
+        "apk": {
+          "name": "ARacing-Companion-0.2.0.apk",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-Companion-0.2.0.apk",
+          "sha256": "2a8115009fa0f30937a60820117bbe17fb09c34c13acd6726829f80cd238828d",
+          "size": 37348
+        }
+      }
+    },
+    {
+      "version": "0.3.0",
+      "published_at": "2026-11-28",
+      "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.3.0",
+      "summary": "可视化控制台、自动更新检查、手柄/方向盘识别与键盘回退",
+      "notes": [
+        "新增可视化控制台：仪表盘、启动/暂停/停止、日志、设备、更新、关于",
+        "启动时自动检查更新，只提示、不自动安装",
+        "虚拟 Xbox 360 / DualShock 4；物理手柄/方向盘 SDL 枚举与轴测试",
+        "虚拟手柄创建失败时自动回退键盘",
+        "GUI 通过 localhost HTTP 控制暂停/恢复/退出",
+        "保留 v0.2.0 的感知、建图与弯前制动",
+        "已知限制：仍未识别蓝色导航线，抓屏未包含左下角小地图"
+      ],
+      "launch_args": ["gui"],
+      "has_gui": true,
+      "config": "configs/v0.3.0.yaml",
+      "assets": {
+        "portable": {
+          "name": "ARacing-0.3.0-win64-portable.zip",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-portable.zip",
+          "sha256": "03a2c1b9b1d18805823c9f1e12ba6da0cd446085796793342d478df01f9a1d9f",
+          "size": 92568376
+        },
+        "setup": {
+          "name": "ARacing-0.3.0-win64-setup.exe",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-setup.exe",
+          "sha256": "93d05d4489f5f7d1ae7f35cae3175f03509be6ef3a360863a76d12e6c719d6d9",
+          "size": 67207619
+        },
+        "apk": {
+          "name": "ARacing-Companion-0.3.0.apk",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-Companion-0.3.0.apk",
+          "sha256": "1a794592ac63ae3c368deeaebb13eb604facc18105df8e09b84ec6835c1454f1",
+          "size": 37348
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "published_at": "2026-11-28",
+      "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.4.0",
+      "summary": "修复蓝色导航线识别与路线跟随，全宽下半屏抓屏，路面参考色抗干扰",
+      "notes": [
+        "新增蓝色导航线检测（地面箭头/连线 + 小地图兜底）",
+        "路面与导航线融合转向；仅导航线时 60 km/h 继续行驶，不刹停",
+        "抓屏改为全宽 + 屏幕下方 65%，保留导航线与左下角小地图",
+        "路面参考色新增前方中央采样块，拒绝草地/菜单/天空等高色度参考",
+        "调试覆盖层新增 ROUTE / MINI / REF；CSV 新增导航线字段",
+        "控制台新增导航线/小地图卡片、重新采样路面、启动时自动聚焦 FH5",
+        "修复：导航线无法识别、跟随绿色景物拟合、抓屏漏掉小地图",
+        "已知限制：设置仍随安装包覆盖，暂不支持历史版本回退安装"
+      ],
+      "launch_args": ["gui"],
+      "has_gui": true,
+      "config": "configs/v0.4.0.yaml",
+      "assets": {
+        "portable": {
+          "name": "ARacing-0.4.0-win64-portable.zip",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-portable.zip",
+          "sha256": "bbe8fc87f24d8ff60a16b2a08f01a09a45a8e082d8dac60556c80d6235ccd7bc",
+          "size": 92589952
+        },
+        "setup": {
+          "name": "ARacing-0.4.0-win64-setup.exe",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-setup.exe",
+          "sha256": "5bb7fe867bc54438722392b59ab4b51cc2323081cb2b3eb0c8ab24d54e2d3372",
+          "size": 67222788
+        },
+        "apk": {
+          "name": "ARacing-Companion-0.4.0.apk",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-Companion-0.4.0.apk",
+          "sha256": "2254854317b11f0a5612b17a8ff18583ba01297db0434e6a9fb0dad0d419c234",
+          "size": 37348
+        }
+      }
+    }
+  ]
+}

@@ -14,6 +14,68 @@ class ConfigError(ValueError):
     """配置文件不合法。"""
 
 
+_ALLOWED_TOP_LEVEL = {
+    "capture", "perception", "route", "control", "telemetry",
+    "track", "companion", "input", "safety", "debug", "dry_run",
+}
+
+
+def read_yaml_mapping(path: str | Path) -> dict:
+    """读取 YAML 键值表；文件不存在时返回空表。"""
+    path = Path(path)
+    if not path.exists():
+        return {}
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"配置文件 YAML 解析失败: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise ConfigError("配置文件顶层必须是键值表")
+    return raw
+
+
+def deep_merge(base: dict, override: dict) -> dict:
+    """递归合并：override 中的值覆盖 base，字典继续向下合并，列表整体替换。"""
+    result = dict(base)
+    for key, value in override.items():
+        if isinstance(result.get(key), dict) and isinstance(value, dict):
+            result[key] = deep_merge(result[key], value)
+        else:
+            result[key] = value
+    return result
+
+
+def prune_to_schema(data: dict, schema: dict) -> dict:
+    """只保留 schema 中存在的键，避免旧版本读到新版本字段而报错。"""
+    result: dict = {}
+    for key, value in data.items():
+        if key not in schema:
+            continue
+        reference = schema[key]
+        if isinstance(reference, dict) and isinstance(value, dict):
+            result[key] = prune_to_schema(value, reference)
+        else:
+            result[key] = value
+    return result
+
+
+def read_effective_raw(
+    default_path: str | Path,
+    *override_paths: str | Path,
+) -> dict:
+    """默认配置 + 用户覆盖层，按顺序合并并裁剪到当前版本的配置结构。"""
+    base = read_yaml_mapping(default_path)
+    merged = base
+    for path in override_paths:
+        if not path:
+            continue
+        path = Path(path)
+        if not path.exists():
+            continue
+        merged = deep_merge(merged, prune_to_schema(read_yaml_mapping(path), base))
+    return merged
+
+
 def _check_keys(data: Any, cls: type, section: str) -> None:
     if data is None:
         return
@@ -482,18 +544,11 @@ class Config:
     dry_run: bool = False
 
     @classmethod
-    def load(cls, path: str | Path) -> "Config":
-        path = Path(path)
-        if not path.exists():
-            raise ConfigError(f"配置文件不存在: {path}")
-        try:
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        except yaml.YAMLError as exc:
-            raise ConfigError(f"配置文件 YAML 解析失败: {exc}") from exc
+    def from_raw(cls, raw: dict) -> "Config":
+        """从已合并的原始键值表构建配置（严格校验未知项）。"""
         if not isinstance(raw, dict):
             raise ConfigError("配置文件顶层必须是键值表")
-        allowed = {"capture", "perception", "route", "control", "telemetry", "track", "companion", "input", "safety", "debug", "dry_run"}
-        unknown = sorted(set(raw) - allowed)
+        unknown = sorted(set(raw) - _ALLOWED_TOP_LEVEL)
         if unknown:
             raise ConfigError(f"配置中存在未知顶层项: {', '.join(unknown)}")
         return cls(
@@ -509,3 +564,21 @@ class Config:
             debug=bool(raw.get("debug", False)),
             dry_run=bool(raw.get("dry_run", False)),
         )
+
+    @classmethod
+    def load(cls, path: str | Path) -> "Config":
+        path = Path(path)
+        if not path.exists():
+            raise ConfigError(f"配置文件不存在: {path}")
+        raw = read_yaml_mapping(path)
+        return cls.from_raw(raw)
+
+    @classmethod
+    def load_effective(
+        cls,
+        default_path: str | Path,
+        user_path: str | Path | None = None,
+    ) -> "Config":
+        """加载“默认配置 + 用户设置”，用户配置中旧版本不存在的字段会被忽略。"""
+        raw = read_effective_raw(default_path, user_path) if user_path else read_yaml_mapping(default_path)
+        return cls.from_raw(raw)

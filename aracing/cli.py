@@ -16,8 +16,15 @@ from .app import RacingApp
 from .capture import ScreenCapture
 from .config import Config, ConfigError, InputConfig
 from .devices import list_physical_devices
+from . import history as history_mod
 from .input import create_input
 from .perception.road import REFERENCE_PATCHES
+from .settings_store import (
+    app_config_path,
+    default_config_path,
+    load_effective_config,
+    prepare_config,
+)
 from .sim import run_simulation
 from .telemetry import ForzaListener
 from .track import BuildParams, TrackMap, build_track_from_csv, render_track_png
@@ -43,10 +50,22 @@ def _resolve_config_path(path: str) -> Path:
     return p
 
 
+def _app_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[1]
+
+
 def _load_config(path: str) -> Config:
-    path = _resolve_config_path(path)
+    app_dir = _app_dir()
+    resolved = _resolve_config_path(path)
     try:
-        return Config.load(path)
+        prepare_config(app_dir)
+        if resolved.resolve() == app_config_path(app_dir).resolve() or not resolved.exists():
+            cfg, _, _ = load_effective_config(app_dir)
+            return cfg
+        # 自定义路径作为用户覆盖层，仍然叠加当前版本基线
+        return Config.load_effective(default_config_path(app_dir), resolved)
     except ConfigError as exc:
         print(f"配置错误: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
@@ -358,6 +377,89 @@ def _cmd_track_info(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_history(args: argparse.Namespace) -> int:
+    app_dir = _app_dir()
+    try:
+        versions = history_mod.load_versions(app_dir)
+    except history_mod.HistoryError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    def find(text: str) -> history_mod.HistoryVersion:
+        normalized = text.strip().lstrip("v")
+        for item in versions:
+            if item.version == normalized:
+                return item
+        raise SystemExit(f"未找到版本 v{normalized}，可用: {', '.join(v.version for v in versions)}")
+
+    command = args.history_command
+    if command == "list":
+        print(f"{'版本':<8} {'日期':<12} {'状态':<8} 说明")
+        for item in versions:
+            installed = history_mod.installed_exe(item.version)
+            status = "已安装" if installed else "--"
+            print(f"v{item.version:<7} {item.published_at:<12} {status:<8} {item.summary}")
+        print(f"\n历史版本目录: {history_mod.VERSIONS_DIR}")
+        return 0
+
+    if command == "download":
+        targets = versions if args.all else [find(args.version)]
+        for item in targets:
+            print(f"下载 v{item.version} ...")
+            try:
+                path = history_mod.download_version(item, _history_progress)
+            except history_mod.HistoryError as exc:
+                print(f"\n下载失败: {exc}", file=sys.stderr)
+                return 1
+            print(f"\n已保存: {path}")
+        return 0
+
+    if command == "install":
+        item = find(args.version)
+        print(f"安装 v{item.version}（旁路）...")
+        try:
+            exe = history_mod.install_version(
+                item, app_dir, overwrite=args.force, progress=_history_progress
+            )
+        except history_mod.HistoryError as exc:
+            print(f"\n安装失败: {exc}", file=sys.stderr)
+            return 1
+        print(f"\n已安装: {exe}")
+        if args.launch:
+            history_mod.launch_version(exe, item)
+            print("已启动。")
+        return 0
+
+    if command == "launch":
+        item = find(args.version)
+        exe = history_mod.installed_exe(item.version)
+        if exe is None:
+            print(f"v{item.version} 尚未安装，请先执行 history install {item.version}", file=sys.stderr)
+            return 1
+        history_mod.launch_version(exe, item)
+        print(f"已启动 v{item.version}: {exe}")
+        return 0
+
+    if command == "remove":
+        item = find(args.version)
+        if history_mod.remove_version(item.version):
+            print(f"已删除 v{item.version}")
+            return 0
+        print(f"v{item.version} 未安装", file=sys.stderr)
+        return 1
+
+    print("未知 history 子命令", file=sys.stderr)
+    return 2
+
+
+def _history_progress(phase: str, done: int, total: int) -> None:
+    if total > 0:
+        percent = min(100, int(done * 100 / total))
+        print(f"\r{phase} {percent:3d}%", end="", flush=True)
+    else:
+        print(f"\r{phase}", end="", flush=True)
+
+
 def _add_config_arg(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--config", default="config.yaml", help="配置文件路径（默认 config.yaml）")
 
@@ -400,7 +502,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     gui = sub.add_parser("gui", help="打开可视化控制台")
     _add_config_arg(gui)
-    gui.add_argument("--page", choices=["dashboard", "devices", "update", "about"], default="dashboard")
+    gui.add_argument("--page", choices=["dashboard", "devices", "settings", "update", "about"], default="dashboard")
     gui.set_defaults(func=_cmd_gui)
 
     update = sub.add_parser("update", help="检查 GitHub 新版本")
@@ -427,6 +529,31 @@ def build_parser() -> argparse.ArgumentParser:
     info = track_sub.add_parser("info", help="查看赛道地图信息")
     info.add_argument("--map", required=True)
     info.set_defaults(func=_cmd_track_info)
+
+    history = sub.add_parser("history", help="历史版本列表、下载、旁路安装与启动")
+    history_sub = history.add_subparsers(dest="history_command", required=True)
+
+    history_list = history_sub.add_parser("list", help="列出历史版本")
+    history_list.set_defaults(func=_cmd_history)
+
+    history_download = history_sub.add_parser("download", help="下载历史安装包到用户目录")
+    history_download.add_argument("version", nargs="?", default="", help="版本号，例如 0.3.0")
+    history_download.add_argument("--all", action="store_true", help="下载全部历史版本")
+    history_download.set_defaults(func=_cmd_history)
+
+    history_install = history_sub.add_parser("install", help="旁路安装历史版本")
+    history_install.add_argument("version", help="版本号，例如 0.3.0")
+    history_install.add_argument("--force", action="store_true", help="覆盖已有安装")
+    history_install.add_argument("--launch", action="store_true", help="安装后立即启动")
+    history_install.set_defaults(func=_cmd_history)
+
+    history_launch = history_sub.add_parser("launch", help="启动已安装的历史版本")
+    history_launch.add_argument("version", help="版本号，例如 0.3.0")
+    history_launch.set_defaults(func=_cmd_history)
+
+    history_remove = history_sub.add_parser("remove", help="删除已安装的历史版本")
+    history_remove.add_argument("version", help="版本号，例如 0.3.0")
+    history_remove.set_defaults(func=_cmd_history)
 
     return parser
 

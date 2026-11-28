@@ -1,0 +1,140 @@
+# ARacing —— 赛车游戏视觉自动驾驶
+# 首个闭环目标：Forza Horizon 5（单人 / 离线）
+#
+# 使用前：
+#   1) FH5 使用第三人称追车视角，窗口模式或无边框窗口；独占全屏可能导致抓屏黑屏
+#   2) 转向辅助建议关闭；ABS / TCS 可保留
+#   3) 设置 -> HUD 与游戏玩法 -> 数据输出(Data Out)：开启，IP 127.0.0.1，端口 5300
+#   4) 在游戏里设置目的地，路面会出现蓝色导航箭头/连线，程序会优先沿导航线行驶
+#   5) 在赛道上启动本程序；F8 暂停/恢复，F9 退出，F10 调试覆盖层
+
+capture:
+  # auto: 优先 DXGI(bettercam)，失败时回退 mss；也可强制 bettercam / mss
+  backend: auto
+  monitor: 1
+  # 抓屏区域 [left, top, width, height]，单位像素；null 表示自动取整屏宽度 + 屏幕下方 65%
+  # 修改区域后，control 中的转向增益需要重新微调
+  region: null
+  target_fps: 60
+  process_width: 640
+  process_height: 360
+
+perception:
+  # 在抓屏图像中再裁掉顶部天空的比例（抓屏从屏幕 35% 高度开始，顶部约 5% 是天空）
+  roi_top_ratio: 0.05
+  num_bands: 8
+  # Lab 颜色空间距离阈值，越大认作路面的颜色范围越宽
+  color_tolerance: 30.0
+  # 手动指定路面颜色 [L, a, b]（OpenCV 0-255 标度）；null 表示从车身两侧和前方中心自动采样
+  road_lab: null
+  min_road_ratio: 0.12
+  min_bands: 3
+  max_curvature: 4.0
+  # 自动采样到的颜色色度过高（草地/天空/菜单）时拒绝，避免把绿色景物当路面
+  max_reference_chroma: 26.0
+  min_reference_luma: 18.0
+  max_reference_luma: 235.0
+
+route:
+  # 蓝色导航线跟随（FH5 设置目的地后，路面上的蓝色箭头/路线 + 左下角小地图）
+  enabled: true
+  # OpenCV HSV 阈值：H 0~179，S/V 0~255；识别偏青/偏蓝的导航线
+  blue_h_min: 85
+  blue_h_max: 135
+  blue_s_min: 80
+  blue_v_min: 100
+  # 地面导航线搜索区域 [x0, y0, x1, y1]，相对抓屏画面比例（左上角为原点）
+  ground_crop: [0.03, 0.01, 0.97, 0.58]
+  # 小地图区域，仅在路面和地面导航线都丢失时作为弱方向提示
+  minimap_crop: [0.0, 0.58, 0.24, 1.0]
+  minimap_s_min: 55
+  minimap_v_min: 85
+  minimap_enabled: true
+  # 至少检测到多少蓝色像素才认为有导航线
+  min_pixels: 120
+  minimap_min_pixels: 40
+  min_confidence: 0.22
+  # 路面与导航线同时有效时的融合权重（0~1，越大越偏向导航线）
+  blend: 0.85
+  # 只看得到导航线、看不到路面时的速度（不会刹停）
+  only_speed_kmh: 60
+  # 只跟随导航线时的转向增益倍数
+  route_gain: 1.15
+  # 只有小地图方向可用时的速度
+  minimap_speed_kmh: 30
+  minimap_gain: 0.6
+  max_curvature: 4.0
+
+control:
+  max_steer: 1.0
+  # 预瞄转向：按车速在拟合曲线上取预瞄点，转向 = 增益 × 预瞄点横向偏差
+  steer_lookahead_gain: 0.75
+  lookahead_u_min: 0.20
+  lookahead_u_max: 0.55
+  lookahead_u_per_kmh: 0.0018
+  fallback_speed_kmh: 60
+  # 0 表示不滤波，越接近 1 越平滑但响应越慢
+  steer_smoothing: 0.35
+  max_speed_kmh: 180
+  min_speed_kmh: 45
+  # 弯道目标速度 = max_speed / (1 + gain * |曲率|)
+  curvature_speed_gain: 0.8
+  speed_smoothing: 0.25
+  throttle_gain: 0.03
+  brake_gain: 0.05
+  speed_deadband_kmh: 6
+  low_confidence: 0.35
+  low_confidence_speed_kmh: 70
+
+telemetry:
+  enabled: true
+  # 与游戏内“数据输出 Data Out”端口一致
+  port: 5300
+  timeout_s: 1.0
+  required: false
+  log_enabled: true
+  log_dir: logs
+
+track:
+  # 建图流程：
+  #   1) py -3.13 -m aracing run --dry-run --debug 手动跑一圈（会写 logs/session_*.csv）
+  #   2) py -3.13 -m aracing track build --log logs/session_xxx.csv
+  #   3) 把 enabled 设为 true，map 指向生成的 tracks/*.json
+  # 地图与赛道方向绑定，每条赛道/方向各建一张
+  enabled: false
+  map: ""
+  # 车辆位置离参考线超过该距离时，本帧忽略地图
+  max_localization_error_m: 25
+  # 弯前制动预览：按当前车速向前看的时间跨度（秒）
+  brake_horizon_s: 2.5
+  brake_accel_mps2: 12
+
+companion:
+  # 只读状态服务，供手机端 ARacing 伴侣 App 查看；不接收控制指令
+  enabled: true
+  bind: 0.0.0.0
+  port: 8765
+
+input:
+  # gamepad: 虚拟手柄（需要 ViGEmBus）；keyboard: 扫描码注入；mock: 仅记录
+  backend: gamepad
+  # 虚拟手柄类型：xbox360 兼容性最好；dualshock4 适合偏好 DS4 的游戏
+  gamepad_type: xbox360
+  # 虚拟手柄创建失败时自动回退键盘，保证仍可运行
+  fallback_to_keyboard: true
+  steer_deadband: 0.02
+  keyboard_threshold: 0.15
+  keys:
+    throttle: w
+    brake: s
+    left: a
+    right: d
+
+safety:
+  pause_key: F8
+  quit_key: F9
+  debug_key: F10
+  # 仅当前台窗口标题包含该字符串时才发送输入；留空则不限制（不建议）
+  focus_window: Forza Horizon 5
+  max_runtime_s: 0
+  capture_retries: 5

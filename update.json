@@ -1,8 +1,8 @@
 {
-  "version": "0.4.0",
-  "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.4.0",
-  "download_url": "https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-setup.exe",
-  "mirror_url": "https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-setup.exe",
-  "notes": "新增蓝色导航线跟随（地面箭头 + 小地图兜底）、全宽下半屏抓屏、路面参考色抗干扰、GUI 重新采样按钮与游戏窗口自动置前。",
+  "version": "0.5.0",
+  "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.5.0",
+  "download_url": "https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe",
+  "mirror_url": "https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe",
+  "notes": "设置持久化与自动备份；配置分层兼容新旧版本；控制台设置页；历史版本旁路安装与回退；history 归档与校验清单。",
   "published_at": "2026-11-28"
 }
