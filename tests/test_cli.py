@@ -1,0 +1,21 @@
+"""CLI 与入口导入冒烟测试。"""
+
+from __future__ import annotations
+
+import unittest
+
+from aracing.cli import build_parser
+from aracing.app import RacingApp  # noqa: F401  # 确保主循环模块可导入
+
+
+class CliTests(unittest.TestCase):
+    def test_parser_builds(self) -> None:
+        parser = build_parser()
+        args = parser.parse_args(["track", "info", "--map", "x.json"])
+        self.assertEqual(args.track_command, "info")
+        args = parser.parse_args(["run", "--dry-run"])
+        self.assertTrue(args.dry_run)
+
+
+if __name__ == "__main__":
+    unittest.main()

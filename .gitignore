@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+logs/
+tracks/
+debug/
+calibration.png
+android/build/
+android/src/com/aracing/companion/BuildConfig.java
+*.spec.bak
+debug.log

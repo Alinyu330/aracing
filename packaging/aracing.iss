@@ -1,0 +1,63 @@
+#define MyAppName "ARacing"
+#define MyAppVersion "0.2.0"
+#define MyAppPublisher "ARacing Project"
+#define MyAppURL "https://github.com/Alinyu330/aracing"
+#define MyAppExeName "ARacing.exe"
+
+[Setup]
+AppId={{6F2A7D3E-9C4B-4E2A-A1F5-7B9E3C2D8A10}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}/issues
+AppUpdatesURL={#MyAppURL}/releases
+DefaultDirName={localappdata}\ARacing
+DefaultGroupName=ARacing
+DisableProgramGroupPage=yes
+OutputDir=..\dist
+OutputBaseFilename=ARacing-{#MyAppVersion}-win64-setup
+SetupIconFile=aracing.ico
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\{#MyAppExeName}
+VersionInfoVersion=0.2.0.0
+VersionInfoDescription=ARacing 赛车游戏视觉自动驾驶
+VersionInfoProductName=ARacing
+VersionInfoProductVersion=0.2.0
+
+[Languages]
+Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："; Flags: checkedonce
+
+[Files]
+Source: "..\dist\ARacing\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+
+[Icons]
+Name: "{group}\ARacing 自动驾驶"; Filename: "{app}\start_autodrive.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{group}\ARacing 设备自检"; Filename: "{app}\device_check.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{group}\使用说明"; Filename: "{app}\README.md"
+Name: "{group}\卸载 ARacing"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\ARacing"; Filename: "{app}\start_autodrive.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\device_check.cmd"; Description: "运行设备自检"; Flags: postinstall nowait skipifsilent unchecked
+Filename: "{app}\README.md"; Description: "打开使用说明"; Flags: postinstall shellexec skipifsilent unchecked
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and not WizardSilent then
+    MsgBox('首次使用提示：' + #13#10 +
+           '1) 虚拟 Xbox 手柄需安装 ViGEmBus；没有驱动可在 config.yaml 把 input.backend 改为 keyboard。' + #13#10 +
+           '2) FH5 需开启 Data Out（端口 5300），并使用第三人称追车视角。' + #13#10 +
+           '3) 在赛道上启动，F8 暂停/恢复，F9 退出。' + #13#10 +
+           '4) 手机伴侣需 PC 与手机在同一 Wi-Fi，访问 http://<PC-IP>:8765/status。',
+           mbInformation, MB_OK);
+end;
