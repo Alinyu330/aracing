@@ -1,6 +1,6 @@
 param(
     [string]$RepoSlug = "Alinyu330/aracing",
-    [string]$Version = "0.3.0",
+    [string]$Version = "0.4.0",
     [string]$OutFile = ""
 )
 

@@ -17,6 +17,7 @@ from .input import InputBackend, create_input
 from .input.mock import MockInput
 from .overlay import render_debug
 from .perception.road import RoadDetector
+from .perception.route import MinimapDetector, RouteDetector
 from .session import SessionLogger
 from .status_server import ControlQueue, StatusServer, StatusState
 from .telemetry import ForzaListener
@@ -55,6 +56,10 @@ class RacingApp:
         capture = ScreenCapture(cfg.capture)
         capture.open()
         detector = RoadDetector(cfg.perception)
+        route_detector = RouteDetector(cfg.route) if cfg.route.enabled else None
+        minimap_detector = (
+            MinimapDetector(cfg.route) if cfg.route.enabled and cfg.route.minimap_enabled else None
+        )
         hotkeys = Hotkeys(
             cfg.safety.pause_key, cfg.safety.quit_key, cfg.safety.debug_key
         )
@@ -82,14 +87,14 @@ class RacingApp:
                     track.count,
                     "闭合" if track.closed else "开放",
                 )
-            driver = Driver(cfg.control, planner)
+            driver = Driver(cfg.control, planner, cfg.route)
 
             if cfg.dry_run:
                 inp = MockInput()
             else:
                 inp = create_input(cfg.input)
             inp.neutral()
-            status_state.update(input_backend=inp.name)
+            status_state.update(input_backend=inp.name, dry_run=cfg.dry_run)
 
             if cfg.telemetry.enabled:
                 listener = ForzaListener(cfg.telemetry.port, cfg.telemetry.timeout_s)
@@ -132,9 +137,27 @@ class RacingApp:
                 cfg.safety.pause_key, cfg.safety.quit_key, cfg.safety.debug_key,
             )
             log.info("等待比赛开始（遥测 is_race_on 为 1 时自动接管）")
+            if cfg.route.enabled:
+                log.info(
+                    "蓝色导航线跟随: 开（地面 + %s），融合权重 %.2f",
+                    "小地图兜底" if cfg.route.minimap_enabled else "无小地图",
+                    cfg.route.blend,
+                )
+            else:
+                log.info("蓝色导航线跟随: 关（仅跟随可见路面）")
 
             return self._loop(
-                capture, detector, driver, hotkeys, listener, inp, logger, status_state, control
+                capture,
+                detector,
+                route_detector,
+                minimap_detector,
+                driver,
+                hotkeys,
+                listener,
+                inp,
+                logger,
+                status_state,
+                control,
             )
         finally:
             if status_server is not None:
@@ -160,6 +183,8 @@ class RacingApp:
         self,
         capture: ScreenCapture,
         detector: RoadDetector,
+        route_detector: RouteDetector | None,
+        minimap_detector: MinimapDetector | None,
         driver: Driver,
         hotkeys: Hotkeys,
         listener: ForzaListener | None,
@@ -210,6 +235,14 @@ class RacingApp:
                     else:
                         log.info("已恢复自动驾驶")
                     status_state.update(paused=paused, mode="paused" if paused else "running")
+                if event == "recalibrate":
+                    detector.reset()
+                    if route_detector is not None:
+                        route_detector.reset()
+                    if minimap_detector is not None:
+                        minimap_detector.reset()
+                    log.info("已重新采样路面颜色（蓝色导航线检测同步刷新）")
+                    status_state.update(mode="recalibrating")
                 if event == "debug":
                     self.debug = not self.debug
                     log.info("调试覆盖层: %s", "开" if self.debug else "关")
@@ -251,6 +284,8 @@ class RacingApp:
                 if not race_off:
                     race_off = True
                     detector.reset()
+                    if route_detector is not None:
+                        route_detector.reset()
                     driver.reset()
                     if not inputs_idle:
                         inp.neutral()
@@ -269,11 +304,14 @@ class RacingApp:
             if race_off:
                 race_off = False
                 detector.reset()
+                if route_detector is not None:
+                    route_detector.reset()
                 status_state.update(race_on=True)
                 log.info("检测到比赛开始，重新采样路面颜色")
 
             try:
-                frame = capture.grab()
+                raw = capture.grab_raw()
+                frame = capture.process(raw)
             except Exception as exc:
                 failures += 1
                 inp.neutral()
@@ -286,7 +324,16 @@ class RacingApp:
             failures = 0
 
             road = detector.update(frame)
-            command = driver.update(road, telemetry, dt)
+            route = route_detector.update(frame) if route_detector is not None else None
+            minimap = None
+            if minimap_detector is not None:
+                try:
+                    minimap_img = capture.crop(raw, cfg.route.minimap_crop, (320, 320))
+                    minimap = minimap_detector.update(minimap_img)
+                except Exception as exc:
+                    log.debug("小地图裁剪失败: %s", exc)
+                    minimap = None
+            command = driver.update(road, telemetry, dt, route, minimap)
             inp.apply(command.steer, command.throttle, command.brake)
             inputs_idle = False
 
@@ -312,6 +359,12 @@ class RacingApp:
                 brake=command.brake,
                 road_valid=road.valid,
                 road_confidence=road.confidence,
+                route_valid=command.route_valid,
+                route_confidence=command.route_confidence,
+                route_offset=command.route_offset,
+                route_pixels=route.pixels if route is not None else 0,
+                minimap_valid=command.minimap_valid,
+                reference_chroma=road.reference_chroma,
                 mode=command.reason,
                 map_available=command.map_available,
                 map_limit_kmh=command.map_limit_kmh,
@@ -319,7 +372,7 @@ class RacingApp:
             )
 
             if logger is not None:
-                logger.log(telemetry, road, command, now)
+                logger.log(telemetry, road, command, now, route, minimap)
 
             if listener is not None:
                 elapsed = now - start
@@ -337,7 +390,8 @@ class RacingApp:
             if now - last_status >= 2.0:
                 speed_text = f"{telemetry.speed_kmh:5.1f}" if telemetry is not None else "  -- "
                 log.info(
-                    "fps=%4.1f v=%s target=%5.1f steer=%+.2f thr=%.2f brk=%.2f conf=%.2f road=%s mode=%s",
+                    "fps=%4.1f v=%s target=%5.1f steer=%+.2f thr=%.2f brk=%.2f conf=%.2f road=%s "
+                    "route=%s/%.2f mode=%s",
                     fps,
                     speed_text,
                     command.target_speed_kmh,
@@ -346,13 +400,15 @@ class RacingApp:
                     command.brake,
                     road.confidence,
                     "ok" if road.valid else road.reason,
+                    "ok" if command.route_valid else "--",
+                    command.route_confidence,
                     command.reason,
                 )
                 last_status = now
 
             if self.debug:
                 try:
-                    canvas = render_debug(frame, road, command, telemetry, fps)
+                    canvas = render_debug(frame, road, command, telemetry, fps, route=route, minimap=minimap)
                     canvas = cv2.resize(
                         canvas,
                         (canvas.shape[1] * 2, canvas.shape[0] * 2),

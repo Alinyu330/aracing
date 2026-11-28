@@ -13,9 +13,10 @@ import numpy as np
 
 from ..config import PerceptionConfig
 
-# 车身两侧下方的参考采样块 (x, y, w, h)，相对抓屏画面比例
-# 位置需同时避开画面中央的车身和道路外侧的草地
+# 路面参考采样块 (x, y, w, h)，相对抓屏画面比例
+# 中央前方一小块最可靠；车身两侧用于补充。位置需避开画面中央的车身和道路外侧的草地
 REFERENCE_PATCHES = (
+    (0.42, 0.22, 0.16, 0.08),
     (0.24, 0.68, 0.12, 0.18),
     (0.64, 0.68, 0.12, 0.18),
 )
@@ -39,6 +40,7 @@ class RoadState:
     fit: tuple[float, float, float] | None = None
     mask: np.ndarray | None = None
     reference_lab: tuple[float, float, float] | None = None
+    reference_chroma: float = 0.0
     roi_top: int = 0
     reason: str = "init"
 
@@ -47,16 +49,20 @@ class RoadDetector:
     def __init__(self, cfg: PerceptionConfig) -> None:
         self.cfg = cfg
         self._ref: np.ndarray | None = None
+        self._ref_chroma = 0.0
         if cfg.road_lab is not None:
             self._ref = np.asarray(cfg.road_lab, dtype=np.float32)
+            self._ref_chroma = float(np.hypot(self._ref[1] - 128.0, self._ref[2] - 128.0))
         self._open_kernel = np.ones((3, 3), np.uint8)
         self._close_kernel = np.ones((3, 9), np.uint8)
 
     def reset(self) -> None:
         """清空参考色，下一帧重新自动采样。"""
         self._ref = None
+        self._ref_chroma = 0.0
         if self.cfg.road_lab is not None:
             self._ref = np.asarray(self.cfg.road_lab, dtype=np.float32)
+            self._ref_chroma = float(np.hypot(self._ref[1] - 128.0, self._ref[2] - 128.0))
 
     def update(self, frame_bgr: np.ndarray) -> RoadState:
         height, width = frame_bgr.shape[:2]
@@ -66,9 +72,10 @@ class RoadDetector:
         lab = cv2.cvtColor(roi, cv2.COLOR_BGR2LAB).astype(np.float32)
 
         if self._ref is None:
-            self._ref = self._sample_reference(lab, height, width, roi_top)
-            if self._ref is None:
+            sampled = self._sample_reference(lab, height, width, roi_top)
+            if sampled is None:
                 return self._invalid(None, roi_top, "no_reference")
+            self._ref, self._ref_chroma = sampled
 
         dl = lab[:, :, 0] - self._ref[0]
         da = lab[:, :, 1] - self._ref[1]
@@ -170,14 +177,15 @@ class RoadDetector:
             fit=(a, b, c),
             mask=mask,
             reference_lab=tuple(float(v) for v in self._ref),
+            reference_chroma=float(self._ref_chroma),
             roi_top=roi_top,
             reason="ok",
         )
 
     def _sample_reference(
         self, lab: np.ndarray, height: int, width: int, roi_top: int
-    ) -> np.ndarray | None:
-        """从车身两侧采样路面颜色，选色度更低（更接近灰色路面）的一块。"""
+    ) -> tuple[np.ndarray, float] | None:
+        """从中央前方和车身两侧采样路面颜色，拒绝草地/天空/菜单等彩色区域。"""
         best: tuple[float, np.ndarray] | None = None
         for x_ratio, y_ratio, w_ratio, h_ratio in REFERENCE_PATCHES:
             x0 = int(x_ratio * width)
@@ -191,11 +199,16 @@ class RoadDetector:
                 continue
             median = np.median(patch, axis=0)
             chroma = float(np.hypot(median[1] - 128.0, median[2] - 128.0))
+            luma = float(median[0])
+            if not self.cfg.min_reference_luma <= luma <= self.cfg.max_reference_luma:
+                continue
+            if chroma > self.cfg.max_reference_chroma:
+                continue
             if best is None or chroma < best[0]:
                 best = (chroma, median)
         if best is None:
             return None
-        return best[1].astype(np.float32)
+        return best[1].astype(np.float32), best[0]
 
     def _band_candidates(
         self, mask: np.ndarray, y_center: int, half_window: int, u: float

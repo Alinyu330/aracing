@@ -63,10 +63,12 @@ class ScreenCapture:
             if left + width > mon["left"] + mon["width"] or top + height > mon["top"] + mon["height"]:
                 raise RuntimeError("capture.region 超出了显示器范围")
         else:
-            left = mon["left"] + int(mon["width"] * 0.10)
-            top = mon["top"] + int(mon["height"] * 0.45)
-            width = int(mon["width"] * 0.80)
-            height = mon["height"] - int(mon["height"] * 0.45)
+            # 全屏宽度 + 屏幕下方 65%：既要看到前方蓝色导航线，也要保留左下角小地图
+            top_ratio = 0.35
+            left = mon["left"]
+            width = mon["width"]
+            top = mon["top"] + int(mon["height"] * top_ratio)
+            height = mon["height"] - int(mon["height"] * top_ratio)
 
         self._region = {"left": left, "top": top, "width": width, "height": height}
         self._dxgi_region = (
@@ -126,11 +128,10 @@ class ScreenCapture:
     def backend(self) -> str:
         return self._backend
 
-    def grab(self) -> np.ndarray:
-        """抓取一帧，返回 process_width x process_height 的 BGR 图像。"""
+    def grab_raw(self) -> np.ndarray:
+        """抓取一帧原始分辨率 BGR 图像（抓屏区域内，不做缩放）。"""
         if self._region is None:
             raise RuntimeError("ScreenCapture 尚未 open()")
-        pw, ph = self.cfg.process_width, self.cfg.process_height
 
         if self._cam is not None:
             assert self._dxgi_region is not None
@@ -145,8 +146,6 @@ class ScreenCapture:
                         raise RuntimeError("DXGI 抓屏长时间没有新帧")
                 else:
                     return self._last_frame
-            if frame.shape[1] != pw or frame.shape[0] != ph:
-                frame = cv2.resize(frame, (pw, ph), interpolation=cv2.INTER_AREA)
             self._last_frame = frame
             return frame
 
@@ -154,9 +153,35 @@ class ScreenCapture:
             raise RuntimeError("ScreenCapture 尚未 open()")
         shot = self._sct.grab(self._region)
         arr = np.asarray(shot, dtype=np.uint8)
-        if arr.shape[1] != pw or arr.shape[0] != ph:
-            arr = cv2.resize(arr, (pw, ph), interpolation=cv2.INTER_AREA)
         return cv2.cvtColor(arr, cv2.COLOR_BGRA2BGR)
+
+    def process(self, raw: np.ndarray) -> np.ndarray:
+        """把原始帧缩放到统一的处理分辨率。"""
+        pw, ph = self.cfg.process_width, self.cfg.process_height
+        if raw.shape[1] == pw and raw.shape[0] == ph:
+            return raw
+        return cv2.resize(raw, (pw, ph), interpolation=cv2.INTER_AREA)
+
+    def crop(
+        self,
+        raw: np.ndarray,
+        ratios: tuple[float, float, float, float],
+        size: tuple[int, int],
+    ) -> np.ndarray:
+        """按相对比例裁剪原始帧并缩放到指定尺寸，用于小地图等局部区域。"""
+        height, width = raw.shape[:2]
+        x0 = max(0, min(width - 2, int(round(ratios[0] * width))))
+        y0 = max(0, min(height - 2, int(round(ratios[1] * height))))
+        x1 = max(x0 + 2, min(width, int(round(ratios[2] * width))))
+        y1 = max(y0 + 2, min(height, int(round(ratios[3] * height))))
+        region = raw[y0:y1, x0:x1]
+        if region.size == 0:
+            raise RuntimeError("裁剪区域为空，请检查 route.minimap_crop")
+        return cv2.resize(region, size, interpolation=cv2.INTER_AREA)
+
+    def grab(self) -> np.ndarray:
+        """抓取一帧，返回 process_width x process_height 的 BGR 图像。"""
+        return self.process(self.grab_raw())
 
     def grab_monitor(self) -> np.ndarray:
         """抓取整个显示器原始分辨率，用于标定。"""

@@ -9,6 +9,7 @@ from pathlib import Path
 from .config import TelemetryConfig
 from .control.driver import DriveCommand
 from .perception.road import RoadState
+from .perception.route import MinimapState, RouteState
 from .telemetry import ForzaTelemetry
 
 _HEADER = [
@@ -23,6 +24,7 @@ _HEADER = [
     "vision_offset", "vision_heading", "vision_curvature", "vision_confidence",
     "target_speed_kmh", "cmd_steer", "cmd_throttle", "cmd_brake",
     "map_available", "map_limit_kmh", "map_progress_m", "map_error_m",
+    "route_valid", "route_offset", "route_confidence", "minimap_valid", "minimap_offset",
 ]
 
 
@@ -48,6 +50,8 @@ class SessionLogger:
         road: RoadState,
         cmd: DriveCommand,
         now: float,
+        route: RouteState | None = None,
+        minimap: MinimapState | None = None,
     ) -> None:
         if self._writer is None or telemetry is None:
             return
@@ -85,6 +89,11 @@ class SessionLogger:
             f"{cmd.map_limit_kmh:.2f}",
             f"{cmd.map_progress_m:.2f}",
             f"{cmd.map_error_m:.2f}",
+            1 if (route is not None and route.valid) else 0,
+            f"{route.offset if route is not None else 0.0:.4f}",
+            f"{route.confidence if route is not None else 0.0:.3f}",
+            1 if (minimap is not None and minimap.valid) else 0,
+            f"{minimap.offset if minimap is not None else 0.0:.4f}",
         ])
         self._rows += 1
         if self._rows % 20 == 0:

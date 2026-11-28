@@ -1,12 +1,12 @@
 # ARacing
 
-> 赛车游戏视觉自动驾驶 · 实时识别赛道、弯前制动、完成比赛
+> 赛车游戏视觉自动驾驶 · 实时识别赛道与蓝色导航线、弯前制动、完成比赛
 
-**版本：v0.3.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
+**版本：v0.4.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
 
-ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、拟合参考线、按曲率规划车速，
-在弯前提前制动，并通过虚拟 Xbox 360 / DualShock 4 手柄或键盘把控制量发送给游戏。
-可视化控制台负责启停、设备诊断和更新检查。当前首个目标是
+ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识别蓝色导航线、拟合参考线、
+按曲率规划车速，在弯前提前制动，并通过虚拟 Xbox 360 / DualShock 4 手柄或键盘把控制量
+发送给游戏。可视化控制台负责启停、设备诊断和更新检查。当前首个目标是
 **Forza Horizon 5**（FH4 同格式兼容；FH6 使用相同 324 字节遥测格式，未实机验证）。
 
 > 仅建议用于单人 / 离线模式。在线模式自动化可能违反游戏规则或触发反作弊，风险自负；
@@ -18,10 +18,10 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、拟
 
 | 平台 | 文件 | GitHub | 国内加速（gh-proxy） |
 |---|---|---|---|
-| Windows 安装包 | `ARacing-0.3.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-setup.exe) |
-| Windows 便携版 | `ARacing-0.3.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-portable.zip) |
-| Android 伴侣 App | `ARacing-Companion-0.3.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-Companion-0.3.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-Companion-0.3.0.apk) |
-| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.3.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.3.0/SHA256SUMS.txt) |
+| Windows 安装包 | `ARacing-0.4.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-setup.exe) |
+| Windows 便携版 | `ARacing-0.4.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-0.4.0-win64-portable.zip) |
+| Android 伴侣 App | `ARacing-Companion-0.4.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-Companion-0.4.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-Companion-0.4.0.apk) |
+| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.4.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.4.0/SHA256SUMS.txt) |
 
 **国内加速说明**
 
@@ -32,42 +32,44 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、拟
 
 **Android 端说明**
 
-`ARacing-Companion-0.3.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
+`ARacing-Companion-0.4.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
 速度、目标速度、FPS、路面状态、地图进度和弯前限速。它**不包含安卓端自动驾驶**。
 安卓端若要直接控制游戏，需要全新的 MediaProjection + Accessibility 架构，
 且很可能被 QQ飞车等游戏的反作弊限制，本版本不做承诺。
 
 ---
 
-## v0.3.0 功能
+## v0.4.0 功能
 
-- **可视化控制台**：仪表盘、启动/暂停/停止、运行日志、设备诊断、更新页、关于页。
+- **蓝色导航线跟随**：识别游戏目的地产生的蓝色箭头/连线（HSV 分割 + 分带聚类 + 线条拟合），
+  路面与导航线同时有效时按 `route.blend` 融合；只看得到导航线时以 `only_speed_kmh`
+  继续行驶，不会直接刹停。
+- **小地图兜底**：地面导航线和路面都丢失时，用左下角小地图的蓝色路线做弱左右提示，
+  低速通过；重新回到路面/导航线后自动恢复。
+- **全宽下半屏抓屏**：默认抓取整屏宽度 + 屏幕下方 65%，完整保留蓝天以外的前方道路和
+  左下角小地图；处理分辨率仍为 640×360。
+- **路面参考色抗干扰**：新增前方中央采样块，并拒绝色度过高的草地/菜单/天空参考色；
+  调试覆盖层显示参考色色度 `REF`。
+- **可视化控制台**：仪表盘、启动/暂停/停止/重新采样、运行日志、设备诊断、更新页、关于页。
 - **自动检查更新**：启动时检查 `update.json` 与 GitHub Releases；发现新版本只提示，
   由你决定是否打开下载页或国内镜像，不自动安装。
 - **输入设备增强**：虚拟 Xbox 360 / DualShock 4；物理手柄/方向盘 SDL 枚举与轴测试；
   虚拟手柄不可用时自动回退键盘。
-- **DXGI 高速抓屏**：bettercam 优先，mss 回退；本机 2048×880 区域约 58 fps。
-- **路面感知**：Lab 颜色分割、车身两侧自动采样参考色、多带扫描、二次曲线拟合，
-  输出横向偏差、航向与曲率。
-- **预瞄转向**：按车速自动调整预瞄点，避免高速画龙。
-- **弯前制动**：可按赛道地图的速度剖面提前减速；没有地图时使用视觉曲率限速。
-- **赛道建图**：从遥测 CSV 自动去重、分圈、闭合检测、重采样、曲率与速度剖面，
-  输出 JSON 和速度着色赛道图。
-- **Forza 遥测**：支持 FH4/FH5/FH6 的 324 字节包和 311 字节旧包，读取速度、位置、
-  档位、圈数等。
-- **多输入后端**：虚拟 Xbox 360 / DualShock 4（ViGEmBus，模拟量）+ 键盘扫描码；
-  虚拟手柄创建失败时自动回退键盘。
-- **安全机制**：窗口锁定、F8 暂停、F9 退出、F10 调试覆盖层、失焦/暂停立即空挡、
-  退出强制松油门与方向。
-- **调试与记录**：覆盖层显示路面掩码、参考线、控制量与地图状态；CSV 记录遥测/视觉/
-  控制量，供后续调参与建图。
+- **DXGI 高速抓屏**：bettercam 优先，mss 回退；本机 2560×1040 区域约 58 fps。
+- **路面感知**：Lab 颜色分割、多带扫描、二次曲线拟合，输出横向偏差、航向与曲率。
+- **预瞄转向与弯前制动**：按车速调整预瞄点；有赛道地图时按速度剖面提前减速。
+- **赛道建图**：从遥测 CSV 自动去重、分圈、闭合检测、重采样、曲率与速度剖面。
+- **Forza 遥测**：支持 FH4/FH5/FH6 的 324 字节包和 311 字节旧包。
+- **安全机制**：窗口锁定、F8 暂停、F9 退出、F10 调试覆盖层、失焦/暂停立即空挡。
+- **调试与记录**：覆盖层显示路面掩码、导航线掩码、参考线、控制量与地图状态；
+  CSV 记录遥测/视觉/导航线/控制量。
 - **Android 伴侣**：PC 端只读 HTTP 状态服务，手机端实时查看。
 
 ---
 
 ## 快速开始（安装包）
 
-1. 下载并运行 `ARacing-0.3.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
+1. 下载并运行 `ARacing-0.4.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
 2. 建议先运行开始菜单里的 **ARacing 设备自检**，确认抓屏、遥测端口和手柄。
 3. 虚拟手柄（Xbox 360 / DualShock 4）需要 [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases)；
    没有驱动时可在 `config.yaml` 中把 `input.backend` 改为 `keyboard`，或保持
@@ -82,6 +84,7 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、拟
 - **设置 → HUD 与游戏玩法 → 数据输出 (Data Out)**：开启，
   IP 填 `127.0.0.1`，端口 `5300`。若 localhost 不通，填本机局域网 IP
   （监听绑定 `0.0.0.0`，两种都支持）。
+- **在游戏地图上设置目的地**：路面出现蓝色导航箭头/连线后，程序会优先沿导航线行驶。
 - 在赛道中央启动，不要在菜单或草地启动；程序会自动等待 `is_race_on=1`。
 - 建议先跑 Rivals / 计时赛：当前版本没有前车避让。
 
@@ -89,12 +92,13 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、拟
 
 安装包会创建“ARacing 控制台”快捷方式，也可以运行 `ARacing.exe gui`。
 
-- 仪表盘：速度 / 目标速度 / FPS / 遥测 / 路面 / 地图，以及启动、暂停、停止按钮。
+- 仪表盘：速度 / 目标速度 / FPS / 遥测 / 路面 / 导航线 / 小地图 / 地图，以及启动、
+  暂停、重新采样、停止按钮。启动时会把 FH5 窗口自动切到前台。
 - 设备与输入：物理手柄/方向盘枚举、轴数据、键盘映射、按键测试、虚拟手柄测试。
 - 更新：检查新版本、查看发布说明、打开下载页或国内镜像。
 - 关于：热键、数据目录、免责声明。
 - 勾选“仅记录（dry-run）”时只写日志和显示建议，不发送输入，适合采集参考圈。
-- 控制台通过本机 HTTP 控制接口启停子进程；暂停/停止接口仅允许本机访问。
+- 控制台通过本机 HTTP 控制接口启停子进程；暂停/停止/重新采样接口仅允许本机访问。
 
 ### 自动检查更新
 
@@ -142,6 +146,46 @@ py -3.13 -m aracing run --debug               # 正式自动驾驶
 py -3.13 -m aracing telemetry                 # 只监听遥测
 py -3.13 -m aracing track build --log logs/session_xxx.csv
 py -3.13 -m aracing track info --map tracks/session_xxx.json
+```
+
+---
+
+## 蓝色导航线跟随
+
+FH5 设置目的地后，路面会显示蓝色导航箭头/连线，左下角小地图也会显示蓝色路线。
+v0.4.0 会同时使用这两类信息：
+
+1. **地面导航线**：在抓屏画面中做 HSV 蓝色分割，按水平带聚类，连续性和拟合残差共同
+   计算置信度，得到前方路线的横向偏差与走向。
+2. **融合转向**：路面与导航线同时有效时，按 `route.blend`（默认 `0.85`）偏向导航线；
+   如果路面掩码覆盖了超过 65% 的画面（通常说明把草地/景物也算进去了），则只信导航线。
+3. **仅导航线**：路面丢失但导航线可见时，以 `route.only_speed_kmh`（默认 60）继续行驶，
+   不会直接刹停；导航线置信度越低速度越保守。
+4. **小地图兜底**：两者都丢失时，用左下角小地图的蓝色路线给一个弱左右提示，以
+   `route.minimap_speed_kmh`（默认 30）低速通过，回到路面/导航线后自动恢复。
+
+调试时按 `F10`：蓝色半透明区域是导航线掩码，蓝线是拟合结果，HUD 的
+`ROUTE OK 置信度 / OFF 偏移` 和 `MINI` 表示识别状态。看不到导航线时依次检查：
+
+- 游戏里是否已设置目的地、蓝色箭头是否真的出现在画面中；
+- 是否使用第三人称追车视角、窗口/无边框模式；
+- 显示器比例或 HUD 缩放变化后，用 `route.ground_crop`、`route.minimap_crop` 调整区域；
+- HDR/滤镜导致颜色偏移时，调整 `route.blue_h_min`、`blue_h_max`、`blue_s_min`、`blue_v_min`。
+
+`config.yaml` 示例：
+
+```yaml
+route:
+  enabled: true
+  blue_h_min: 85
+  blue_h_max: 135
+  blue_s_min: 80
+  blue_v_min: 100
+  ground_crop: [0.03, 0.01, 0.97, 0.58]
+  minimap_crop: [0.0, 0.58, 0.24, 1.0]
+  blend: 0.85
+  only_speed_kmh: 60
+  minimap_speed_kmh: 30
 ```
 
 ---
@@ -230,7 +274,17 @@ GitHub API 或加速域名在当前网络不可达。可稍后重试，或手动
 
 **路面经常丢失**
 确认使用第三人称追车视角；运行 `calibrate` 查看参考块颜色，必要时把参考块 Lab
-填入 `perception.road_lab` 或调整 `color_tolerance`。雨夜/雪地/强逆光场景效果会下降。
+填入 `perception.road_lab` 或调整 `color_tolerance`。草地/菜单等彩色区域现在会被
+参考色色度检查拒绝；雨夜/雪地/强逆光场景效果仍会下降。
+
+**识别不到蓝色导航线**
+确认游戏里已经设置目的地；按 `F10` 看 HUD 的 `ROUTE` 与蓝色掩码。若画面里导航线明显
+但 `ROUTE` 不是 `OK`，依次调整 `route.blue_*` 阈值和 `route.ground_crop`。分辨率/HUD
+缩放变化后，小地图位置变化需要同步调整 `route.minimap_crop`。
+
+**沿导航线方向跑偏**
+先确认 `route.blend` 是否过高而路面本身可靠；再到“设备与输入”页确认虚拟手柄方向轴正常。
+需要时降低 `route.blend` 或 `route.route_gain`，或点击“重新采样路面”。
 
 **地图不生效**
 确认 `track.enabled=true`、JSON 路径正确、赛道和方向一致；看覆盖层 `ERR` 是否
@@ -246,6 +300,17 @@ GitHub API 或加速域名在当前网络不可达。可稍后重试，或手动
 ---
 
 ## 版本信息
+
+### v0.4.0
+
+- 蓝色导航线跟随：地面蓝色箭头/连线识别与融合转向
+- 小地图蓝色路线兜底；仅导航线时低速继续行驶，不刹停
+- 抓屏改为全宽 + 屏幕下方 65%，完整保留导航线与小地图
+- 路面参考色新增前方中央采样块，拒绝草地/菜单/天空等高色度参考
+- 调试覆盖层显示 ROUTE / MINI / REF；控制台新增导航线卡片与“重新采样路面”
+- 启动时自动把 FH5 窗口切到前台；无遥测醒目提示
+- CSV 新增导航线与小地图字段
+- 59 个单元/集成测试与合成路况闭环自检
 
 ### v0.3.0
 
@@ -273,8 +338,8 @@ GitHub API 或加速域名在当前网络不可达。可稍后重试，或手动
 aracing/
   capture.py        DXGI/mss 抓屏
   telemetry.py      Forza UDP 遥测解析
-  perception/       路面分割与参考线拟合
-  control/          预瞄转向、速度规划、油门刹车
+  perception/       路面分割、蓝色导航线/小地图检测与参考线拟合
+  control/          预瞄转向、导航线融合、速度规划、油门刹车
   track.py          赛道建图、定位、弯前制动
   input/            虚拟手柄 / 键盘 / mock
   gui.py            可视化控制台
@@ -295,7 +360,7 @@ tests/              单元与集成测试
 py -3.13 -m unittest discover -s tests
 py -3.13 -m PyInstaller --noconfirm --clean aracing.spec
 # 需要 Android SDK build-tools 34 与 platform 35：
-powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing
+powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing -Version 0.4.0
 ISCC.exe packaging\aracing.iss
 ```
 

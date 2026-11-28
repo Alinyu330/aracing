@@ -57,6 +57,22 @@ def _str(data: dict, key: str, default: str, section: str) -> str:
     return value
 
 
+def _ratios(
+    data: dict, key: str, default: tuple[float, float, float, float], section: str
+) -> tuple[float, float, float, float]:
+    value = data.get(key, default)
+    if not isinstance(value, (list, tuple)) or len(value) != 4:
+        raise ConfigError(f"{section}.{key} 必须是 [x0, y0, x1, y1]")
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value):
+        raise ConfigError(f"{section}.{key} 必须全部是数字")
+    ratios = tuple(float(v) for v in value)
+    if not all(0.0 <= v <= 1.0 for v in ratios):
+        raise ConfigError(f"{section}.{key} 的比例应在 0~1 之间")
+    if ratios[2] <= ratios[0] or ratios[3] <= ratios[1]:
+        raise ConfigError(f"{section}.{key} 必须满足 x1 > x0 且 y1 > y0")
+    return ratios  # type: ignore[return-value]
+
+
 @dataclass
 class CaptureConfig:
     backend: str = "auto"
@@ -106,6 +122,10 @@ class PerceptionConfig:
     min_road_ratio: float = 0.12
     min_bands: int = 3
     max_curvature: float = 4.0
+    # 自动采样的路面参考色上限：色度过高说明采到了草地/菜单/天空，宁可本帧不采样
+    max_reference_chroma: float = 26.0
+    min_reference_luma: float = 18.0
+    max_reference_luma: float = 235.0
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.roi_top_ratio < 0.9:
@@ -118,6 +138,10 @@ class PerceptionConfig:
             raise ConfigError("perception.min_bands 应在 2~num_bands 之间")
         if self.max_curvature <= 0:
             raise ConfigError("perception.max_curvature 必须大于 0")
+        if self.max_reference_chroma <= 0:
+            raise ConfigError("perception.max_reference_chroma 必须大于 0")
+        if not 0.0 <= self.min_reference_luma < self.max_reference_luma <= 255.0:
+            raise ConfigError("perception 参考亮度范围不合法")
 
     @classmethod
     def from_dict(cls, data: Any) -> "PerceptionConfig":
@@ -136,6 +160,97 @@ class PerceptionConfig:
             min_road_ratio=_num(data, "min_road_ratio", 0.12, "perception"),
             min_bands=_int(data, "min_bands", 3, "perception"),
             max_curvature=_num(data, "max_curvature", 4.0, "perception"),
+            max_reference_chroma=_num(data, "max_reference_chroma", 26.0, "perception"),
+            min_reference_luma=_num(data, "min_reference_luma", 18.0, "perception"),
+            max_reference_luma=_num(data, "max_reference_luma", 235.0, "perception"),
+        )
+
+
+@dataclass
+class RouteConfig:
+    """蓝色导航线（地面路线 + 小地图）识别与跟随参数。"""
+
+    enabled: bool = True
+    # OpenCV HSV 阈值：H 0~179，S/V 0~255
+    blue_h_min: int = 85
+    blue_h_max: int = 135
+    blue_s_min: int = 80
+    blue_v_min: int = 100
+    # 地面导航线搜索区域 [x0, y0, x1, y1]，相对抓屏画面比例
+    ground_crop: tuple[float, float, float, float] = (0.03, 0.01, 0.97, 0.58)
+    # 小地图区域 [x0, y0, x1, y1]，相对抓屏画面比例
+    minimap_crop: tuple[float, float, float, float] = (0.0, 0.58, 0.24, 1.0)
+    minimap_s_min: int = 55
+    minimap_v_min: int = 85
+    minimap_enabled: bool = True
+    # 最少蓝色像素数，过少视为没有导航线
+    min_pixels: int = 120
+    minimap_min_pixels: int = 40
+    # 低于该置信度不参与跟随
+    min_confidence: float = 0.22
+    # 路面与导航线同时有效时的融合权重（0~1，越大越偏向导航线）
+    blend: float = 0.85
+    # 只看到导航线、看不到路面时的目标速度
+    only_speed_kmh: float = 60.0
+    # 只跟随导航线时的转向增益倍数（路线在远处，需要略强于路面跟随）
+    route_gain: float = 1.15
+    # 只有小地图方向可用时的目标速度
+    minimap_speed_kmh: float = 30.0
+    minimap_gain: float = 0.6
+    max_curvature: float = 4.0
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.blue_h_min < self.blue_h_max <= 179:
+            raise ConfigError("route 蓝色 H 范围不合法（0~179）")
+        for name in ("blue_s_min", "blue_v_min", "minimap_s_min", "minimap_v_min"):
+            value = getattr(self, name)
+            if not 0 <= value <= 255:
+                raise ConfigError(f"route.{name} 应在 0~255 之间")
+        for name in ("ground_crop", "minimap_crop"):
+            x0, y0, x1, y1 = getattr(self, name)
+            if not (0.0 <= x0 < x1 <= 1.0 and 0.0 <= y0 < y1 <= 1.0):
+                raise ConfigError(f"route.{name} 的比例不合法")
+        if self.min_pixels < 10:
+            raise ConfigError("route.min_pixels 至少为 10")
+        if self.minimap_min_pixels < 5:
+            raise ConfigError("route.minimap_min_pixels 至少为 5")
+        if not 0.0 <= self.min_confidence <= 1.0:
+            raise ConfigError("route.min_confidence 应在 0~1 之间")
+        if not 0.0 <= self.blend <= 1.0:
+            raise ConfigError("route.blend 应在 0~1 之间")
+        if self.only_speed_kmh <= 0 or self.minimap_speed_kmh <= 0:
+            raise ConfigError("route 速度目标必须大于 0")
+        if self.route_gain <= 0:
+            raise ConfigError("route.route_gain 必须大于 0")
+        if self.minimap_gain <= 0:
+            raise ConfigError("route.minimap_gain 必须大于 0")
+        if self.max_curvature <= 0:
+            raise ConfigError("route.max_curvature 必须大于 0")
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "RouteConfig":
+        _check_keys(data, cls, "route")
+        data = data or {}
+        return cls(
+            enabled=_bool(data, "enabled", True, "route"),
+            blue_h_min=_int(data, "blue_h_min", 85, "route"),
+            blue_h_max=_int(data, "blue_h_max", 135, "route"),
+            blue_s_min=_int(data, "blue_s_min", 80, "route"),
+            blue_v_min=_int(data, "blue_v_min", 100, "route"),
+            ground_crop=_ratios(data, "ground_crop", (0.03, 0.01, 0.97, 0.58), "route"),
+            minimap_crop=_ratios(data, "minimap_crop", (0.0, 0.58, 0.24, 1.0), "route"),
+            minimap_s_min=_int(data, "minimap_s_min", 55, "route"),
+            minimap_v_min=_int(data, "minimap_v_min", 85, "route"),
+            minimap_enabled=_bool(data, "minimap_enabled", True, "route"),
+            min_pixels=_int(data, "min_pixels", 120, "route"),
+            minimap_min_pixels=_int(data, "minimap_min_pixels", 40, "route"),
+            min_confidence=_num(data, "min_confidence", 0.22, "route"),
+            blend=_num(data, "blend", 0.85, "route"),
+            only_speed_kmh=_num(data, "only_speed_kmh", 60.0, "route"),
+            route_gain=_num(data, "route_gain", 1.15, "route"),
+            minimap_speed_kmh=_num(data, "minimap_speed_kmh", 30.0, "route"),
+            minimap_gain=_num(data, "minimap_gain", 0.6, "route"),
+            max_curvature=_num(data, "max_curvature", 4.0, "route"),
         )
 
 
@@ -356,6 +471,7 @@ class SafetyConfig:
 class Config:
     capture: CaptureConfig = field(default_factory=CaptureConfig)
     perception: PerceptionConfig = field(default_factory=PerceptionConfig)
+    route: RouteConfig = field(default_factory=RouteConfig)
     control: ControlConfig = field(default_factory=ControlConfig)
     telemetry: TelemetryConfig = field(default_factory=TelemetryConfig)
     track: TrackConfig = field(default_factory=TrackConfig)
@@ -376,13 +492,14 @@ class Config:
             raise ConfigError(f"配置文件 YAML 解析失败: {exc}") from exc
         if not isinstance(raw, dict):
             raise ConfigError("配置文件顶层必须是键值表")
-        allowed = {"capture", "perception", "control", "telemetry", "track", "companion", "input", "safety", "debug", "dry_run"}
+        allowed = {"capture", "perception", "route", "control", "telemetry", "track", "companion", "input", "safety", "debug", "dry_run"}
         unknown = sorted(set(raw) - allowed)
         if unknown:
             raise ConfigError(f"配置中存在未知顶层项: {', '.join(unknown)}")
         return cls(
             capture=CaptureConfig.from_dict(raw.get("capture")),
             perception=PerceptionConfig.from_dict(raw.get("perception")),
+            route=RouteConfig.from_dict(raw.get("route")),
             control=ControlConfig.from_dict(raw.get("control")),
             telemetry=TelemetryConfig.from_dict(raw.get("telemetry")),
             track=TrackConfig.from_dict(raw.get("track")),

@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 class ControlQueue:
     """本地控制指令队列：GUI 通过 HTTP 控制子进程。"""
 
-    _ACTIONS = {"pause", "resume", "quit"}
+    _ACTIONS = {"pause", "resume", "quit", "recalibrate"}
 
     def __init__(self) -> None:
         self._queue: queue.SimpleQueue[str] = queue.SimpleQueue()
@@ -50,6 +50,7 @@ class StatusState:
             "race_on": False,
             "telemetry": False,
             "input_backend": "unknown",
+            "dry_run": False,
             "speed_kmh": 0.0,
             "target_speed_kmh": 0.0,
             "steer": 0.0,
@@ -57,6 +58,12 @@ class StatusState:
             "brake": 0.0,
             "road_valid": False,
             "road_confidence": 0.0,
+            "route_valid": False,
+            "route_confidence": 0.0,
+            "route_offset": 0.0,
+            "route_pixels": 0,
+            "minimap_valid": False,
+            "reference_chroma": 0.0,
             "mode": "init",
             "map_available": False,
             "map_limit_kmh": 0.0,

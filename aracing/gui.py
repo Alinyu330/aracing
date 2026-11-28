@@ -89,6 +89,7 @@ class RacingGui:
         self.settings = self._load_settings()
         self._running = False
         self._paused = False
+        self._telem_warn_visible = False
 
         self.root.title(f"ARacing 控制台  v{__version__}")
         self.root.geometry("1140x760")
@@ -199,15 +200,15 @@ class RacingGui:
     def _build_dashboard(self) -> None:
         top = tk.Frame(self.dashboard, bg=BG)
         top.pack(fill="x", padx=6, pady=(6, 8))
-        for col in range(3):
+        for col in range(4):
             top.columnconfigure(col, weight=1)
         cards = [
-            ("speed", "当前速度"), ("target", "目标速度"), ("fps", "帧率"),
-            ("telemetry", "遥测 / 比赛"), ("road", "路面识别"), ("map", "赛道地图"),
+            ("speed", "当前速度"), ("target", "目标速度"), ("fps", "帧率"), ("telemetry", "遥测 / 比赛"),
+            ("road", "路面识别"), ("route", "导航线"), ("minimap", "小地图"), ("map", "赛道地图"),
         ]
         for index, (key, title) in enumerate(cards):
             card = self._card(top, key, title)
-            card.grid(row=index // 3, column=index % 3, sticky="nsew",
+            card.grid(row=index // 4, column=index % 4, sticky="nsew",
                       padx=7, pady=7, ipady=4)
 
         controls = tk.Frame(self.dashboard, bg=BG)
@@ -217,6 +218,9 @@ class RacingGui:
         self.start_btn.pack(side="left", padx=(0, 8))
         self.pause_btn = ttk.Button(controls, text="暂停", command=self._toggle_pause, state="disabled")
         self.pause_btn.pack(side="left", padx=8)
+        self.recal_btn = ttk.Button(controls, text="重新采样路面", command=self._recalibrate,
+                                    state="disabled")
+        self.recal_btn.pack(side="left", padx=8)
         self.stop_btn = ttk.Button(controls, text="停止", style="Danger.TButton",
                                    command=self._stop, state="disabled")
         self.stop_btn.pack(side="left", padx=8)
@@ -233,6 +237,14 @@ class RacingGui:
                        activebackground=BG, font=FONT_SMALL).pack(side="left", padx=16)
         tk.Label(options, text="修改 config.yaml 后需重新开始才会生效", bg=BG, fg=MUTED,
                  font=FONT_SMALL).pack(side="right")
+
+        self.telem_warn = tk.Label(
+            self.dashboard,
+            text="注意：未收到遥测。请在 FH5 设置 → HUD 与游戏玩法 → 数据输出(Data Out) 开启，"
+                 "IP 填 127.0.0.1，端口与 config.yaml 的 telemetry.port 一致。",
+            bg="#fff3cd", fg="#7a4b00", font=FONT_SMALL, anchor="w", padx=12, pady=6,
+        )
+        self._telem_warn_visible = False
 
         log_frame = tk.Frame(self.dashboard, bg=BG)
         log_frame.pack(fill="both", expand=True, padx=13, pady=10)
@@ -337,7 +349,7 @@ class RacingGui:
             "ARacing  ·  赛车游戏视觉自动驾驶\n\n"
             f"版本：v{__version__}\n"
             "目标游戏：Forza Horizon 5（FH4/FH6 遥测格式兼容，未全部实机验证）\n"
-            "玩法：实时路面识别 + 预瞄转向 + 弯前制动 + 虚拟手柄/键盘输出\n\n"
+            "玩法：实时路面识别 + 蓝色导航线跟随 + 预瞄转向 + 弯前制动 + 虚拟手柄/键盘输出\n\n"
             "热键\n"
             "F8  暂停 / 恢复\n"
             "F9  退出自动驾驶\n"
@@ -397,6 +409,7 @@ class RacingGui:
     def _apply_status(self, data: dict) -> None:
         if not data:
             self._set_running(False)
+            self._show_telem_warning(False)
             self.header_status.configure(text="未运行", bg="#31465e")
             self.footer_left.configure(text="输入：--   状态：未运行")
             return
@@ -411,11 +424,19 @@ class RacingGui:
         self.card_fps.configure(text=f"{float(data.get('fps', 0)):.0f}")
         telemetry = bool(data.get("telemetry"))
         race = bool(data.get("race_on"))
-        self.card_telemetry.configure(text="正常 / 比赛中" if telemetry and race else
-                                      ("遥测正常 / 等待" if telemetry else "无遥测"))
+        self.card_telemetry.configure(
+            text="正常 / 比赛中" if telemetry and race else ("遥测正常 / 等待" if telemetry else "无遥测"),
+            fg=OK if telemetry else WARN,
+        )
         road = bool(data.get("road_valid"))
         confidence = float(data.get("road_confidence", 0))
         self.card_road.configure(text=("正常" if road else "丢失") + f" {confidence:.2f}")
+        route_ok = bool(data.get("route_valid"))
+        route_conf = float(data.get("route_confidence", 0))
+        self.card_route.configure(
+            text=("跟随 " if route_ok else "未识别 ") + f"{route_conf:.2f}"
+        )
+        self.card_minimap.configure(text="可用" if data.get("minimap_valid") else "未识别")
         if data.get("map_available"):
             self.card_map.configure(
                 text=f"{float(data.get('map_progress_m', 0)):.0f}/"
@@ -423,6 +444,7 @@ class RacingGui:
             )
         else:
             self.card_map.configure(text="未启用")
+        self._show_telem_warning(self._running and not telemetry and not bool(data.get("dry_run")))
         if paused:
             self.header_status.configure(text="已暂停", bg="#8a5a00")
         elif telemetry and race:
@@ -437,10 +459,20 @@ class RacingGui:
             text=f"输入：{backend}   状态：{data.get('mode', '--')}   FPS：{float(data.get('fps', 0)):.1f}"
         )
 
+    def _show_telem_warning(self, visible: bool) -> None:
+        if visible == self._telem_warn_visible:
+            return
+        self._telem_warn_visible = visible
+        if visible:
+            self.telem_warn.pack(fill="x", padx=13, pady=(8, 0), before=self.log_view.master)
+        else:
+            self.telem_warn.pack_forget()
+
     def _set_running(self, running: bool) -> None:
         self._running = running
         self.start_btn.configure(state="disabled" if running else "normal")
         self.pause_btn.configure(state="normal" if running else "disabled")
+        self.recal_btn.configure(state="normal" if running else "disabled")
         self.stop_btn.configure(state="normal" if running else "disabled")
 
     # ---------- process control ----------
@@ -453,6 +485,43 @@ class RacingGui:
                 return response.status == 200
         except Exception:
             return False
+
+    def _focus_game(self) -> None:
+        """把游戏窗口切到前台，避免程序的窗口锁定一直等待。"""
+        keyword = self.cfg.safety.focus_window.strip().lower()
+        if not keyword or sys.platform != "win32":
+            return
+        user32 = ctypes.windll.user32
+        found: list[int] = []
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def callback(hwnd, _lparam):
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            if keyword in buf.value.lower():
+                found.append(int(hwnd))
+            return True
+
+        try:
+            user32.EnumWindows(callback, 0)
+        except Exception as exc:
+            self._log(f"查找游戏窗口失败：{exc}")
+            return
+        if not found:
+            self._log(f"未找到标题包含“{self.cfg.safety.focus_window}”的窗口，请手动切到游戏。")
+            return
+        hwnd = found[0]
+        try:
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(hwnd)
+            self._log(f"已尝试把游戏窗口切到前台：{self.cfg.safety.focus_window}")
+        except Exception as exc:
+            self._log(f"切换游戏窗口失败：{exc}")
 
     def _start(self) -> None:
         if self.child is not None and self.child.poll() is None:
@@ -496,6 +565,8 @@ class RacingGui:
         self.header_status.configure(text="启动中", bg="#31465e")
         self._start_log_reader()
         self._start_poller()
+        if not self.dry_var.get():
+            self.root.after(600, self._focus_game)
 
     def _start_log_reader(self) -> None:
         child = self.child
@@ -556,6 +627,12 @@ class RacingGui:
         if self._control(action):
             self._paused = action == "pause"
             self.pause_btn.configure(text="恢复" if self._paused else "暂停")
+
+    def _recalibrate(self) -> None:
+        if not self._running:
+            return
+        if self._control("recalibrate"):
+            self._log("已请求重新采样路面颜色/导航线")
 
     def _stop(self) -> None:
         if self._running:

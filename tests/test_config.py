@@ -20,6 +20,19 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg.input.gamepad_type, "xbox360")
         self.assertTrue(cfg.input.fallback_to_keyboard)
         self.assertGreater(cfg.control.lookahead_u_max, cfg.control.lookahead_u_min)
+        self.assertTrue(cfg.route.enabled)
+        self.assertTrue(cfg.route.minimap_enabled)
+        self.assertAlmostEqual(cfg.route.blend, 0.85)
+        self.assertGreater(cfg.route.ground_crop[3], cfg.route.ground_crop[1])
+        self.assertGreater(cfg.route.minimap_crop[3], cfg.route.minimap_crop[1])
+        self.assertGreater(cfg.perception.max_reference_chroma, 0)
+
+    def test_invalid_route_crop_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.yaml"
+            path.write_text("route:\n  ground_crop: [0.5, 0.1, 0.4, 0.6]\n", encoding="utf-8")
+            with self.assertRaises(ConfigError):
+                Config.load(path)
 
     def test_unknown_key_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

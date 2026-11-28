@@ -50,6 +50,11 @@ class StatusServerTests(unittest.TestCase):
                 self.assertEqual(response.status, 200)
             self.assertEqual(controls.drain(), ["resume"])
 
+            request = urllib.request.Request(base + "/control?action=recalibrate", data=b"", method="POST")
+            with urllib.request.urlopen(request, timeout=2) as response:
+                self.assertEqual(response.status, 200)
+            self.assertEqual(controls.drain(), ["recalibrate"])
+
             request = urllib.request.Request(base + "/control?action=nope", data=b"", method="POST")
             with self.assertRaises(urllib.error.HTTPError) as context:
                 urllib.request.urlopen(request, timeout=2)
