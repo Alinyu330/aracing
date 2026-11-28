@@ -1,0 +1,8 @@
+{
+  "version": "0.3.0",
+  "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.3.0",
+  "download_url": "https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-setup.exe",
+  "mirror_url": "https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.3.0/ARacing-0.3.0-win64-setup.exe",
+  "notes": "新增可视化控制台、自动检查更新、物理手柄/方向盘识别、DS4 虚拟手柄与键盘回退。",
+  "published_at": "2026-11-28"
+}

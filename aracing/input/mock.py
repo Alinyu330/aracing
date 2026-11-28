@@ -10,6 +10,10 @@ class MockInput(InputBackend):
         self.last = (0.0, 0.0, 0.0)
         self.applied = 0
 
+    @property
+    def name(self) -> str:
+        return "mock"
+
     def apply(self, steer: float, throttle: float, brake: float) -> None:
         self.last = (steer, throttle, brake)
         self.applied += 1

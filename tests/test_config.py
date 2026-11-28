@@ -17,6 +17,8 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg.capture.process_width, 640)
         self.assertTrue(cfg.companion.enabled)
         self.assertEqual(cfg.companion.port, 8765)
+        self.assertEqual(cfg.input.gamepad_type, "xbox360")
+        self.assertTrue(cfg.input.fallback_to_keyboard)
         self.assertGreater(cfg.control.lookahead_u_max, cfg.control.lookahead_u_min)
 
     def test_unknown_key_rejected(self) -> None:

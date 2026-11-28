@@ -285,6 +285,8 @@ class CompanionConfig:
 @dataclass
 class InputConfig:
     backend: str = "gamepad"
+    gamepad_type: str = "xbox360"
+    fallback_to_keyboard: bool = True
     steer_deadband: float = 0.02
     keyboard_threshold: float = 0.15
     keys: dict[str, str] = field(
@@ -294,6 +296,8 @@ class InputConfig:
     def __post_init__(self) -> None:
         if self.backend not in {"gamepad", "keyboard", "mock"}:
             raise ConfigError("input.backend 只能是 gamepad / keyboard / mock")
+        if self.gamepad_type not in {"xbox360", "dualshock4"}:
+            raise ConfigError("input.gamepad_type 只能是 xbox360 / dualshock4")
         required = {"throttle", "brake", "left", "right"}
         missing = required - set(self.keys)
         if missing:
@@ -311,6 +315,8 @@ class InputConfig:
         keys = {str(k): str(v).lower() for k, v in keys.items()}
         return cls(
             backend=_str(data, "backend", "gamepad", "input").lower(),
+            gamepad_type=_str(data, "gamepad_type", "xbox360", "input").lower(),
+            fallback_to_keyboard=_bool(data, "fallback_to_keyboard", True, "input"),
             steer_deadband=_num(data, "steer_deadband", 0.02, "input"),
             keyboard_threshold=_num(data, "keyboard_threshold", 0.15, "input"),
             keys=keys,

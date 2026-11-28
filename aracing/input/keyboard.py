@@ -89,6 +89,10 @@ class KeyboardInput(InputBackend):
         self._vk = {role: _vk_from_name(name) for role, name in cfg.keys.items()}
         self._pressed: set[int] = set()
 
+    @property
+    def name(self) -> str:
+        return "keyboard"
+
     def _send(self, vk: int, up: bool) -> None:
         scan = self._user32.MapVirtualKeyW(vk, 0)
         if scan == 0:

@@ -3,10 +3,36 @@
 from __future__ import annotations
 
 import json
+import queue
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
+from urllib.parse import parse_qs, urlparse
+
+
+class ControlQueue:
+    """本地控制指令队列：GUI 通过 HTTP 控制子进程。"""
+
+    _ACTIONS = {"pause", "resume", "quit"}
+
+    def __init__(self) -> None:
+        self._queue: queue.SimpleQueue[str] = queue.SimpleQueue()
+
+    def push(self, action: str) -> bool:
+        action = str(action).lower()
+        if action not in self._ACTIONS:
+            return False
+        self._queue.put(action)
+        return True
+
+    def drain(self) -> list[str]:
+        items: list[str] = []
+        while True:
+            try:
+                items.append(self._queue.get_nowait())
+            except queue.Empty:
+                return items
 
 
 class StatusState:
@@ -23,6 +49,7 @@ class StatusState:
             "focused": True,
             "race_on": False,
             "telemetry": False,
+            "input_backend": "unknown",
             "speed_kmh": 0.0,
             "target_speed_kmh": 0.0,
             "steer": 0.0,
@@ -50,15 +77,23 @@ class StatusState:
 
 
 class StatusServer:
-    def __init__(self, host: str, port: int, provider: Callable[[], dict]) -> None:
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        provider: Callable[[], dict],
+        control: Callable[[str], bool] | None = None,
+    ) -> None:
         self._host = host
         self._port = port
         self._provider = provider
+        self._control = control
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
         provider = self._provider
+        control = self._control
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, fmt: str, *args) -> None:  # noqa: A003
@@ -98,6 +133,31 @@ class StatusServer:
                     self._send(200, page, "text/html; charset=utf-8")
                 else:
                     self._send(404, b'{"error":"not found"}', "application/json")
+
+            def do_POST(self) -> None:  # noqa: N802
+                parsed = urlparse(self.path)
+                if parsed.path != "/control":
+                    self._send(404, b'{"error":"not found"}', "application/json")
+                    return
+                if control is None:
+                    self._send(503, b'{"error":"control disabled"}', "application/json")
+                    return
+                if self.client_address[0] not in ("127.0.0.1", "::1"):
+                    self._send(403, b'{"error":"control is localhost only"}', "application/json")
+                    return
+                action = (parse_qs(parsed.query).get("action") or [""])[0]
+                if not action:
+                    try:
+                        length = int(self.headers.get("Content-Length") or 0)
+                        body = self.rfile.read(min(length, 4096)) if length else b"{}"
+                        payload = json.loads(body.decode("utf-8", errors="replace") or "{}")
+                        action = str(payload.get("action", ""))
+                    except Exception:
+                        action = ""
+                if control(action):
+                    self._send(200, b'{"ok": true}', "application/json")
+                else:
+                    self._send(400, b'{"error":"invalid action"}', "application/json")
 
         self._server = ThreadingHTTPServer((self._host, self._port), Handler)
         self._server.daemon_threads = True

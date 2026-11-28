@@ -18,7 +18,7 @@ from .input.mock import MockInput
 from .overlay import render_debug
 from .perception.road import RoadDetector
 from .session import SessionLogger
-from .status_server import StatusServer, StatusState
+from .status_server import ControlQueue, StatusServer, StatusState
 from .telemetry import ForzaListener
 from .track import TrackMap, TrackPlanner
 
@@ -63,6 +63,7 @@ class RacingApp:
         inp: InputBackend | None = None
         logger: SessionLogger | None = None
         status_server: StatusServer | None = None
+        control = ControlQueue()
         status_state = StatusState(__version__)
         try:
             planner: TrackPlanner | None = None
@@ -88,6 +89,7 @@ class RacingApp:
             else:
                 inp = create_input(cfg.input)
             inp.neutral()
+            status_state.update(input_backend=inp.name)
 
             if cfg.telemetry.enabled:
                 listener = ForzaListener(cfg.telemetry.port, cfg.telemetry.timeout_s)
@@ -97,11 +99,14 @@ class RacingApp:
             if cfg.companion.enabled:
                 try:
                     status_server = StatusServer(
-                        cfg.companion.bind, cfg.companion.port, status_state.snapshot
+                        cfg.companion.bind,
+                        cfg.companion.port,
+                        status_state.snapshot,
+                        control=control.push,
                     )
                     status_server.start()
                     log.info(
-                        "伴侣状态服务: http://<本机IP>:%d/status （只读）",
+                        "伴侣状态服务: http://<本机IP>:%d/status （只读状态，本机控制）",
                         status_server.port,
                     )
                 except OSError as exc:
@@ -113,8 +118,7 @@ class RacingApp:
 
             region = capture.region
             log.info("抓屏区域 %dx%d @ (%d,%d)", region["width"], region["height"], region["left"], region["top"])
-            log.info("输入后端: %s%s", "mock(dry-run)" if cfg.dry_run else cfg.input.backend,
-                     "，不发送真实输入" if cfg.dry_run else "")
+            log.info("输入后端: %s", "mock(dry-run)" if cfg.dry_run else inp.name)
             if cfg.telemetry.enabled:
                 log.info("遥测监听: UDP %d", cfg.telemetry.port)
             else:
@@ -130,7 +134,7 @@ class RacingApp:
             log.info("等待比赛开始（遥测 is_race_on 为 1 时自动接管）")
 
             return self._loop(
-                capture, detector, driver, hotkeys, listener, inp, logger, status_state
+                capture, detector, driver, hotkeys, listener, inp, logger, status_state, control
             )
         finally:
             if status_server is not None:
@@ -162,6 +166,7 @@ class RacingApp:
         inp: InputBackend,
         logger: SessionLogger | None,
         status_state: StatusState,
+        control: ControlQueue,
     ) -> int:
         cfg = self.cfg
         running = True
@@ -185,12 +190,19 @@ class RacingApp:
             dt = min(max(now - prev, 1e-4), 0.2)
             prev = now
 
-            for event in hotkeys.poll():
+            events = ["toggle_pause" if event == "pause" else event for event in hotkeys.poll()]
+            events.extend(control.drain())
+            for event in events:
                 if event == "quit":
                     running = False
                     break
-                if event == "pause":
-                    paused = not paused
+                if event in ("toggle_pause", "pause", "resume"):
+                    if event == "pause":
+                        paused = True
+                    elif event == "resume":
+                        paused = False
+                    else:
+                        paused = not paused
                     if paused:
                         inp.neutral()
                         inputs_idle = True

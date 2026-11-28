@@ -81,8 +81,12 @@ companion:
   port: 8765
 
 input:
-  # gamepad: 虚拟 Xbox 手柄（需要 ViGEmBus 驱动）；keyboard: 扫描码注入；mock: 仅记录
+  # gamepad: 虚拟手柄（需要 ViGEmBus）；keyboard: 扫描码注入；mock: 仅记录
   backend: gamepad
+  # 虚拟手柄类型：xbox360 兼容性最好；dualshock4 适合偏好 DS4 的游戏
+  gamepad_type: xbox360
+  # 虚拟手柄创建失败时自动回退键盘，保证仍可运行
+  fallback_to_keyboard: true
   steer_deadband: 0.02
   keyboard_threshold: 0.15
   keys:

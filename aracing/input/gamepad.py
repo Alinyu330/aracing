@@ -8,16 +8,18 @@ from .base import InputBackend
 
 class GamepadInput(InputBackend):
     def __init__(self, cfg: InputConfig) -> None:
+        self._type = cfg.gamepad_type
         try:
             import vgamepad as vg
         except ImportError as exc:  # pragma: no cover
             raise RuntimeError("缺少 vgamepad，请执行: py -3.13 -m pip install -r requirements.txt") from exc
 
+        pad_class = vg.VDS4Gamepad if self._type == "dualshock4" else vg.VX360Gamepad
         try:
-            self._pad = vg.VX360Gamepad()
+            self._pad = pad_class()
         except Exception as exc:  # ViGEmBus 未安装或驱动异常
             raise RuntimeError(
-                "无法创建虚拟手柄，通常是未安装 ViGEmBus 驱动。\n"
+                f"无法创建虚拟 {self._type} 手柄，通常是未安装 ViGEmBus 驱动或驱动版本过旧。\n"
                 "安装方式（任选其一）：\n"
                 "  1) 管理员终端执行: winget install Nefarius.ViGEmBus\n"
                 "  2) 从 https://github.com/nefarius/ViGEmBus/releases 下载安装后重启\n"
@@ -25,6 +27,10 @@ class GamepadInput(InputBackend):
             ) from exc
         self._deadband = cfg.steer_deadband
         self._last = (0.0, 0.0, 0.0)
+
+    @property
+    def name(self) -> str:
+        return f"gamepad:{self._type}"
 
     def apply(self, steer: float, throttle: float, brake: float) -> None:
         steer = 0.0 if abs(steer) < self._deadband else max(-1.0, min(1.0, steer))

@@ -15,6 +15,10 @@ class CliTests(unittest.TestCase):
         self.assertEqual(args.track_command, "info")
         args = parser.parse_args(["run", "--dry-run"])
         self.assertTrue(args.dry_run)
+        args = parser.parse_args(["gui"])
+        self.assertEqual(args.command, "gui")
+        args = parser.parse_args(["update", "--open"])
+        self.assertTrue(args.open)
 
 
 if __name__ == "__main__":

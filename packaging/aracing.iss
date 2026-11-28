@@ -1,5 +1,5 @@
 #define MyAppName "ARacing"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "ARacing Project"
 #define MyAppURL "https://github.com/Alinyu330/aracing"
 #define MyAppExeName "ARacing.exe"
@@ -25,10 +25,10 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}
-VersionInfoVersion=0.2.0.0
+VersionInfoVersion=0.3.0.0
 VersionInfoDescription=ARacing 赛车游戏视觉自动驾驶
 VersionInfoProductName=ARacing
-VersionInfoProductVersion=0.2.0
+VersionInfoProductVersion=0.3.0
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
@@ -40,11 +40,12 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 Source: "..\dist\ARacing\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\ARacing 自动驾驶"; Filename: "{app}\start_autodrive.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
-Name: "{group}\ARacing 设备自检"; Filename: "{app}\device_check.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{group}\ARacing 控制台"; Filename: "{app}\ARacing.exe"; Parameters: "gui"; WorkingDir: "{app}"; IconFilename: "{app}\ARacing.exe"
+Name: "{group}\ARacing 命令行自动驾驶"; Filename: "{app}\start_autodrive.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\ARacing.exe"
+Name: "{group}\ARacing 设备自检"; Filename: "{app}\device_check.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\ARacing.exe"
 Name: "{group}\使用说明"; Filename: "{app}\README.md"
 Name: "{group}\卸载 ARacing"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\ARacing"; Filename: "{app}\start_autodrive.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autodesktop}\ARacing"; Filename: "{app}\ARacing.exe"; Parameters: "gui"; WorkingDir: "{app}"; IconFilename: "{app}\ARacing.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\device_check.cmd"; Description: "运行设备自检"; Flags: postinstall nowait skipifsilent unchecked

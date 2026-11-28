@@ -7,7 +7,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from aracing.status_server import StatusServer, StatusState
+from aracing.status_server import ControlQueue, StatusServer, StatusState
 
 
 class StatusServerTests(unittest.TestCase):
@@ -30,6 +30,30 @@ class StatusServerTests(unittest.TestCase):
 
             with self.assertRaises(urllib.error.HTTPError):
                 urllib.request.urlopen(base + "/missing", timeout=2)
+        finally:
+            server.stop()
+
+    def test_control_endpoint(self) -> None:
+        state = StatusState("0.3.0")
+        controls = ControlQueue()
+        server = StatusServer("127.0.0.1", 0, state.snapshot, control=controls.push)
+        server.start()
+        base = f"http://127.0.0.1:{server.port}"
+        try:
+            request = urllib.request.Request(base + "/control?action=pause", data=b"", method="POST")
+            with urllib.request.urlopen(request, timeout=2) as response:
+                self.assertEqual(response.status, 200)
+            self.assertEqual(controls.drain(), ["pause"])
+
+            request = urllib.request.Request(base + "/control?action=resume", data=b"", method="POST")
+            with urllib.request.urlopen(request, timeout=2) as response:
+                self.assertEqual(response.status, 200)
+            self.assertEqual(controls.drain(), ["resume"])
+
+            request = urllib.request.Request(base + "/control?action=nope", data=b"", method="POST")
+            with self.assertRaises(urllib.error.HTTPError) as context:
+                urllib.request.urlopen(request, timeout=2)
+            self.assertEqual(context.exception.code, 400)
         finally:
             server.stop()
 

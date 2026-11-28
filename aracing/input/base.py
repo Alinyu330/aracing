@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 
 from ..config import InputConfig
 
+log = logging.getLogger(__name__)
+
 
 class InputBackend(ABC):
     """把归一化控制量发送到游戏。steer>0 向右，throttle/brake 为 0..1。"""
+
+    @property
+    def name(self) -> str:
+        return type(self).__name__.lower()
 
     @abstractmethod
     def apply(self, steer: float, throttle: float, brake: float) -> None:
@@ -27,7 +34,15 @@ def create_input(cfg: InputConfig) -> InputBackend:
     if backend == "gamepad":
         from .gamepad import GamepadInput
 
-        return GamepadInput(cfg)
+        try:
+            return GamepadInput(cfg)
+        except RuntimeError as exc:
+            if not cfg.fallback_to_keyboard:
+                raise
+            from .keyboard import KeyboardInput
+
+            log.warning("虚拟手柄不可用，已回退键盘（%s）", exc)
+            return KeyboardInput(cfg)
     if backend == "keyboard":
         from .keyboard import KeyboardInput
 

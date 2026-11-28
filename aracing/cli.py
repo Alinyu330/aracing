@@ -6,6 +6,7 @@ import argparse
 import logging
 import sys
 import time
+import webbrowser
 from pathlib import Path
 
 import cv2
@@ -14,11 +15,13 @@ from . import __version__
 from .app import RacingApp
 from .capture import ScreenCapture
 from .config import Config, ConfigError, InputConfig
+from .devices import list_physical_devices
 from .input import create_input
 from .perception.road import REFERENCE_PATCHES
 from .sim import run_simulation
 from .telemetry import ForzaListener
 from .track import BuildParams, TrackMap, build_track_from_csv, render_track_png
+from .updater import UpdateError, check_for_update
 
 log = logging.getLogger("aracing")
 
@@ -172,7 +175,13 @@ def _cmd_devices(args: argparse.Namespace) -> int:
 
     print("== 虚拟手柄 ==")
     try:
-        pad = create_input(InputConfig(backend="gamepad"))
+        pad = create_input(
+            InputConfig(
+                backend="gamepad",
+                gamepad_type=cfg.input.gamepad_type,
+                fallback_to_keyboard=False,
+            )
+        )
         try:
             for step in range(8):
                 value = -0.6 + 1.2 * step / 7.0
@@ -181,9 +190,23 @@ def _cmd_devices(args: argparse.Namespace) -> int:
         finally:
             pad.neutral()
             pad.close()
-        print("虚拟手柄可用：系统中应能看到 Xbox 360 控制器，刚才左摇杆/油门有动作。")
+        print(f"虚拟手柄可用（{cfg.input.gamepad_type}）：系统中应能看到对应控制器，摇杆/油门有动作。")
     except RuntimeError as exc:
         print(str(exc))
+
+    print("== 物理手柄 / 方向盘 ==")
+    physical, warning = list_physical_devices()
+    if warning:
+        print(warning)
+    if physical:
+        for device in physical:
+            kind = "方向盘" if device.is_wheel else "手柄"
+            print(
+                f"  #{device.index} {device.name} [{kind}] "
+                f"轴={device.axes} 键={device.buttons} 帽={device.hats}"
+            )
+    else:
+        print("未检测到物理手柄/方向盘（SDL）。键盘仍可用，虚拟手柄输出不受影响。")
 
     print("== 键盘 ==")
     print(f"映射: {cfg.input.keys}（扫描码注入，只能输出开关量）")
@@ -244,6 +267,31 @@ def _cmd_telemetry(args: argparse.Namespace) -> int:
 
 def _cmd_simulate(args: argparse.Namespace) -> int:
     return 0 if run_simulation(verbose=True) else 1
+
+
+def _cmd_gui(args: argparse.Namespace) -> int:
+    from .gui import main as gui_main
+
+    return gui_main(args.config, args.page)
+
+
+def _cmd_update(args: argparse.Namespace) -> int:
+    try:
+        info = check_for_update(__version__, timeout=6.0)
+    except UpdateError as exc:
+        print(f"检查更新失败: {exc}")
+        print("可手动打开 https://github.com/Alinyu330/aracing/releases")
+        return 1
+    if info is None:
+        print(f"已是最新版本：v{__version__}")
+        return 0
+    print(f"发现新版本：v{info.version}")
+    print(f"发布页：{info.release_url}")
+    if info.mirror_url:
+        print(f"国内镜像：{info.mirror_url}")
+    if args.open:
+        webbrowser.open(info.release_url)
+    return 0
 
 
 def _cmd_track_build(args: argparse.Namespace) -> int:
@@ -349,6 +397,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     simulate = sub.add_parser("simulate", help="运行合成路况自检")
     simulate.set_defaults(func=_cmd_simulate)
+
+    gui = sub.add_parser("gui", help="打开可视化控制台")
+    _add_config_arg(gui)
+    gui.add_argument("--page", choices=["dashboard", "devices", "update", "about"], default="dashboard")
+    gui.set_defaults(func=_cmd_gui)
+
+    update = sub.add_parser("update", help="检查 GitHub 新版本")
+    update.add_argument("--open", action="store_true", help="发现新版本时打开下载页")
+    update.set_defaults(func=_cmd_update)
 
     track = sub.add_parser("track", help="赛道地图构建与查看")
     track_sub = track.add_subparsers(dest="track_command", required=True)
