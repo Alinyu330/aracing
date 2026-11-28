@@ -3,8 +3,8 @@
   "release_url": "https://aracing.formatforge.asia/#download",
   "download_url": "/download/setup",
   "mirror_url": "https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.8.0/ARacing-0.8.0-win64-setup.exe",
-  "sha256": "12f2a14c1068eea1967bcd8518f54a5f3108bbf64e3a8e6b5ab307ba9e750d42",
-  "size": 67307751,
+  "sha256": "7514a3eb38e355be36d3bf5add4993b686721f3e4790da87e7478987b8a9917a",
+  "size": 67293673,
   "notes": "软件内更新、导航线优先接管与界面修复。",
   "published_at": "2026-11-29"
 }

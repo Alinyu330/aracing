@@ -70,6 +70,7 @@ foreach ($file in $files) {
     Write-Output "Uploading $($file.Key) ($sizeMb MB) ..."
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $response = curl.exe -sS --ssl-no-revoke -m 1800 `
+        -H "Expect:" `
         -H "Authorization: Bearer $token" `
         -T $file.Path `
         $uri
