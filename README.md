@@ -4,6 +4,8 @@
 
 **版本：v0.5.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
 
+**官网：https://aracing.formatforge.asia**（Cloudflare R2 直连下载，国内可访问）
+
 ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识别蓝色导航线、拟合参考线、
 按曲率规划车速，在弯前提前制动，并通过虚拟 Xbox 360 / DualShock 4 手柄或键盘把控制量
 发送给游戏。可视化控制台负责启停、设备诊断和更新检查。当前首个目标是
@@ -22,6 +24,9 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 | Windows 便携版 | `ARacing-0.5.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip) |
 | Android 伴侣 App | `ARacing-Companion-0.5.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk) |
 | 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/SHA256SUMS.txt) |
+
+**官网直连（推荐）**：打开 **https://aracing.formatforge.asia/#download**，
+安装包由 Cloudflare R2 提供，支持断点续传与浏览器长缓存，国内可直接访问。
 
 **国内加速说明**
 

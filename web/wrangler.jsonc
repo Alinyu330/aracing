@@ -1,0 +1,25 @@
+{
+  "name": "aracing-site",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-28",
+  "routes": [
+    {
+      "pattern": "aracing.formatforge.asia",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/download", "/download/*", "/admin/*"]
+  },
+  "r2_buckets": [
+    {
+      "binding": "RELEASES",
+      "bucket_name": "aracing-releases"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

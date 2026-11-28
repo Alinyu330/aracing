@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARacing — 赛车视觉自动驾驶 · 蓝色导航线跟随</title>
+  <meta name="description" content="ARacing 通过屏幕视觉与 Forza 遥测控制赛车：识别蓝色导航线、预瞄转向、弯前制动，并通过虚拟手柄或键盘输出。支持设置持久化与历史版本回退。">
+  <meta name="theme-color" content="#07090c">
+  <link rel="canonical" href="https://aracing.formatforge.asia/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aracing.formatforge.asia/">
+  <meta property="og:title" content="ARacing — 让车，自己看懂路">
+  <meta property="og:description" content="蓝色导航线跟随 · 弯前制动 · 设置持久化 · 历史版本一键回退">
+  <meta property="og:image" content="https://aracing.formatforge.asia/assets/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=0.5.0">
+  <script defer src="/app.js?v=0.5.0"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/" aria-label="ARacing 首页">
+      <svg class="brand-mark" viewBox="0 0 40 32" aria-hidden="true">
+        <path d="M3 26 15 6l6 10-5 9Z" fill="currentColor" opacity=".95"/>
+        <path d="M18 26 30 6l7 12-6 8Z" fill="currentColor" opacity=".55"/>
+        <path d="M25 26 34 12l3 5-4 9Z" fill="currentColor" opacity=".28"/>
+      </svg>
+      <span>ARACING</span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#features">能力</a>
+      <a href="#route">导航线</a>
+      <a href="#download">下载</a>
+      <a href="#rollback">回退</a>
+      <a href="https://github.com/Alinyu330/aracing" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+    <a class="nav-cta" href="#download">下载 v0.5.0</a>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy reveal">
+          <div class="eyebrow"><span class="pulse"></span> v0.5.0 · Windows 10/11 · Forza Horizon 5</div>
+          <h1>让车，<br><span class="accent">自己看懂路。</span></h1>
+          <p class="lede">不读内存、不碰反作弊。ARacing 用屏幕视觉找到路面与蓝色导航线，用遥测判断速度，再把转向和油门交给虚拟手柄或键盘。</p>
+          <div class="cta-row">
+            <a class="btn primary" href="/download/setup" data-r2="setup" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              下载 Windows 安装包 <span class="size">64.1 MB</span>
+            </a>
+            <a class="btn ghost" href="/download/portable" data-r2="portable" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip" download>便携版</a>
+            <a class="btn ghost" href="/download/apk" data-r2="apk" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk" download>Android 伴侣</a>
+          </div>
+          <div class="micro">
+            <span>Cloudflare R2 直连</span><span>支持断点续传</span><span>SHA256 校验</span>
+            <a href="/download/SHA256SUMS.txt" data-r2="checksums" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/SHA256SUMS.txt">校验值</a>
+          </div>
+        </div>
+
+        <figure class="hero-visual reveal">
+          <div class="frame">
+            <img src="/assets/fh5-route.webp" width="1600" height="956" alt="Forza Horizon 5 第三人称追车视角，路面显示蓝色导航箭头，左下角小地图显示 GPS 路线" fetchpriority="high">
+            <div class="hud hud-top"><span class="hud-label">ROUTE LOCK</span><strong>0.85</strong><small>BLUE LINE</small></div>
+            <div class="hud hud-bottom"><span class="hud-label">MINIMAP</span><strong>GPS</strong><small>FALLBACK</small></div>
+            <div class="scanline" aria-hidden="true"></div>
+          </div>
+          <figcaption><span>01</span> 设置目的地后，路面蓝色箭头与左下角小地图共同决定方向。</figcaption>
+        </figure>
+      </div>
+
+      <div class="hero-stats reveal">
+        <div><strong>60</strong><span>FPS 视觉感知</span></div>
+        <div><strong>4</strong><span>横向决策优先级</span></div>
+        <div><strong>0</strong><span>内存读取 / 反作弊绕过</span></div>
+        <div><strong>v0.5</strong><span>设置与历史版本记忆</span></div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>蓝色导航线跟随</span><i></i><span>小地图兜底</span><i></i><span>全宽下半屏抓屏</span><i></i><span>路面参考色抗干扰</span><i></i><span>设置持久化</span><i></i><span>历史版本回退</span><i></i><span>虚拟手柄 / 键盘</span><i></i><span>F8 随时接管</span><i></i>
+        <span>蓝色导航线跟随</span><i></i><span>小地图兜底</span><i></i><span>全宽下半屏抓屏</span><i></i><span>路面参考色抗干扰</span><i></i><span>设置持久化</span><i></i><span>历史版本回退</span><i></i><span>虚拟手柄 / 键盘</span><i></i><span>F8 随时接管</span><i></i>
+      </div>
+    </div>
+
+    <section class="section" id="features">
+      <div class="section-head reveal">
+        <div class="kicker">系统能力 / 01—06</div>
+        <h2>不是照着预设轨道<br>而是每一帧重新看路。</h2>
+        <p>路面、导航线、曲率、车速四条信息同时进入决策。看得见就跟随，看不见就降级，绝不死盯一张图。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature reveal">
+          <div class="feature-num">01</div>
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 19 9 5l6 9 5-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>蓝色导航线优先</h3>
+          <p>HSV 分割、分带聚类、连续性拟合。地面箭头与路线可见时，转向权重 85% 交给导航线。</p>
+        </article>
+        <article class="feature reveal">
+          <div class="feature-num">02</div>
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12 16 8M12 4v2M20 12h-2M12 20v-2M4 12h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>小地图兜底</h3>
+          <p>路面和地面导航线同时丢失时，用左下角小地图的蓝色路线做弱方向提示，30 km/h 低速通过。</p>
+        </article>
+        <article class="feature reveal">
+          <div class="feature-num">03</div>
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 17h16M4 7h16M7 4v6M17 14v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>全宽下半屏抓屏</h3>
+          <p>默认抓取整屏宽度与屏幕下方 65%，保留前方道路、蓝色箭头和左下角小地图，不再漏掉关键区域。</p>
+        </article>
+        <article class="feature reveal">
+          <div class="feature-num">04</div>
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>设置跟着你走</h3>
+          <p>用户配置保存在 <code>%USERPROFILE%\.aracing</code>，更新、回退、卸载重装都不会删除，自动保留 20 份备份。</p>
+        </article>
+        <article class="feature reveal">
+          <div class="feature-num">05</div>
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 8h11a5 5 0 0 1 0 10H9M4 8l3-3M4 8l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>历史版本一键回退</h3>
+          <p>设置页列出历史版本，下载、校验、旁路安装到独立目录，自动带入当前设置，不覆盖当前版本。</p>
+        </article>
+        <article class="feature reveal">
+          <div class="feature-num">06</div>
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14M19 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>随时接管</h3>
+          <p>窗口锁定、失焦空挡、F8 暂停、F9 退出、F10 调试覆盖层。看到不对，手比算法快。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section route-section" id="route">
+      <div class="route-grid">
+        <div class="route-copy reveal">
+          <div class="kicker">导航线 / ROUTE</div>
+          <h2>你设好目的地，<br><span class="accent">剩下的交给它。</span></h2>
+          <p>FH5 会在路面画出蓝色箭头，并在左下角小地图显示 GPS 路线。ARacing 同时读取两处信息：</p>
+          <ul class="route-list">
+            <li><b>地面蓝线</b><span>颜色分割后按水平带聚类，连续性过滤掉蓝色招牌与车身。</span></li>
+            <li><b>融合转向</b><span>路面与导航线同时有效时按 0.85 权重偏向导航线；路面掩码异常时只信导航线。</span></li>
+            <li><b>降级不刹停</b><span>只看得到导航线时以 60 km/h 继续行驶；两者都丢失才进入寻路保护。</span></li>
+          </ul>
+          <a class="text-link" href="#download">下载后按 F10 查看 ROUTE 状态 <span>→</span></a>
+        </div>
+        <div class="route-visual reveal" aria-label="导航线识别示意">
+          <svg viewBox="0 0 640 520" role="img" aria-labelledby="routeSvgTitle">
+            <title id="routeSvgTitle">蓝色导航线识别与小地图兜底示意</title>
+            <defs>
+              <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#161b22"/><stop offset="1" stop-color="#090b0e"/>
+              </linearGradient>
+              <linearGradient id="blue" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#0a7cff"/><stop offset="1" stop-color="#6ee7ff"/>
+              </linearGradient>
+              <radialGradient id="mapGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#39d2ff" stop-opacity=".22"/><stop offset="1" stop-color="#39d2ff" stop-opacity="0"/>
+              </radialGradient>
+              <clipPath id="mapClip"><circle cx="132" cy="408" r="76"/></clipPath>
+            </defs>
+            <rect width="640" height="520" rx="6" fill="#0a0d12"/>
+            <path d="M206 520 292 190h56l86 330Z" fill="url(#road)"/>
+            <path d="M212 520 294 190M428 520 346 190" stroke="#2a323d" stroke-width="2"/>
+            <path d="M250 520 310 190M390 520 330 190" stroke="#3a4552" stroke-width="1" stroke-dasharray="8 12" opacity=".6"/>
+            <path d="M336 500C330 420 318 346 338 286c14-42 38-66 44-96" fill="none" stroke="url(#blue)" stroke-width="16" stroke-linecap="round" opacity=".18"/>
+            <path d="M336 500C330 420 318 346 338 286c14-42 38-66 44-96" fill="none" stroke="url(#blue)" stroke-width="6" stroke-linecap="round" stroke-dasharray="18 14"/>
+            <g fill="#6ee7ff">
+              <path d="m328 454 12-20 12 20-12-5Z"/><path d="m330 386 12-20 12 20-12-5Z"/><path d="m336 318 12-20 12 20-12-5Z"/>
+            </g>
+            <g>
+              <rect x="422" y="212" width="166" height="58" rx="4" fill="#0d141c" stroke="#24303c"/>
+              <text x="438" y="235" fill="#7b8a9a" font-size="11" font-family="Bahnschrift, sans-serif" letter-spacing="1.2">ROUTE LOCK</text>
+              <text x="438" y="258" fill="#6ee7ff" font-size="22" font-family="Bahnschrift, sans-serif">OK · 0.85</text>
+            </g>
+            <circle cx="132" cy="408" r="88" fill="url(#mapGlow)"/>
+            <circle cx="132" cy="408" r="76" fill="#0c1219" stroke="#27313c"/>
+            <g clip-path="url(#mapClip)">
+              <path d="M62 470c26-36 40-56 72-72 24-12 36-30 34-52-2-20 8-34 24-42" fill="none" stroke="#204a62" stroke-width="10" stroke-linecap="round"/>
+              <path d="M62 470c26-36 40-56 72-72 24-12 36-30 34-52-2-20 8-34 24-42" fill="none" stroke="#39d2ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 8"/>
+              <circle cx="132" cy="430" r="7" fill="#ffb648"/>
+            </g>
+            <text x="132" y="500" fill="#7b8a9a" font-size="11" font-family="Bahnschrift, sans-serif" text-anchor="middle" letter-spacing="1.4">MINIMAP · GPS</text>
+            <g stroke="#2b3845" stroke-width="1">
+              <path d="M24 24h22M24 24v22M616 24h-22M616 24v22M24 496h22M24 496v-22M616 496h-22M616 496v-22"/>
+            </g>
+            <text x="24" y="18" fill="#596775" font-size="10" font-family="Bahnschrift, sans-serif">VISION / FRAME 0247</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="section-head reveal">
+        <div class="kicker">下载 / DOWNLOAD</div>
+        <h2>选一个版本，<br>剩下的交给 R2。</h2>
+        <p>站内下载由 Cloudflare R2 提供，支持 Range 断点续传与长缓存；如所在网络访问受限，可使用 GitHub 或 gh-proxy 镜像。</p>
+      </div>
+
+      <div class="download-grid">
+        <article class="download-card primary reveal">
+          <div class="download-head">
+            <div>
+              <div class="os">WINDOWS · 推荐</div>
+              <h3>安装包</h3>
+            </div>
+            <span class="ver">v0.5.0</span>
+          </div>
+          <p class="download-desc">自动创建开始菜单与桌面快捷方式，默认安装到当前用户目录，无需管理员权限。</p>
+          <div class="file-meta"><span>64.1 MB</span><span>64-bit</span><span>SmartScreen 可能提示</span></div>
+          <div class="download-actions">
+            <a class="btn primary wide" href="/download/setup" data-r2="setup" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe" download>站内直连下载</a>
+            <a class="btn ghost" href="https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe" target="_blank" rel="noopener">gh-proxy 镜像</a>
+          </div>
+          <button class="copy" type="button" data-copy="8cc9e4f40911f6569f83e13e5d57f7087a51f4f98737ee1b953f72d0c16a0c21">复制 SHA256</button>
+        </article>
+
+        <article class="download-card reveal">
+          <div class="download-head">
+            <div><div class="os">WINDOWS · 免安装</div><h3>便携版 ZIP</h3></div>
+            <span class="ver">v0.5.0</span>
+          </div>
+          <p class="download-desc">解压后运行 <code>ARacing.exe gui</code>，适合放在移动硬盘或不想写安装记录的场景。</p>
+          <div class="file-meta"><span>88.3 MB</span><span>ZIP</span><span>含历史版本说明</span></div>
+          <div class="download-actions">
+            <a class="btn primary wide" href="/download/portable" data-r2="portable" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip" download>站内直连下载</a>
+            <a class="btn ghost" href="https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip" target="_blank" rel="noopener">gh-proxy 镜像</a>
+          </div>
+          <button class="copy" type="button" data-copy="cb98a7d8eeab6b2947436bad2bb23ff396218cbba3c6aebaa0528c0d6dc3709d">复制 SHA256</button>
+        </article>
+
+        <article class="download-card reveal">
+          <div class="download-head">
+            <div><div class="os">ANDROID · 只读伴侣</div><h3>状态面板 APK</h3></div>
+            <span class="ver">v0.5.0</span>
+          </div>
+          <p class="download-desc">手机与 PC 连同一 Wi-Fi，查看速度、目标速度、FPS、路面、导航线与地图进度。</p>
+          <div class="file-meta"><span>36.5 KB</span><span>Android 6+</span><span>自签名</span></div>
+          <div class="download-actions">
+            <a class="btn primary wide" href="/download/apk" data-r2="apk" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk" download>站内直连下载</a>
+            <a class="btn ghost" href="https://github.com/Alinyu330/aracing/releases" target="_blank" rel="noopener">全部 Releases</a>
+          </div>
+          <button class="copy" type="button" data-copy="195f6fe8ea8e7bea048b709b3d62cd8a3b4be3cb67ffdde96d9125ca79e0f1b4">复制 SHA256</button>
+        </article>
+      </div>
+
+      <div class="download-foot reveal">
+        <div><span class="dot-ok"></span> 站内下载：Cloudflare R2 全球边缘网络，支持 Range 断点续传</div>
+        <div>国内备用：<a href="https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases" target="_blank" rel="noopener">gh-proxy</a> · <a href="https://ghproxy.net/https://github.com/Alinyu330/aracing/releases" target="_blank" rel="noopener">ghproxy.net</a> · <a href="https://github.com/Alinyu330/aracing/releases" target="_blank" rel="noopener">GitHub</a></div>
+        <div class="muted">如果站内下载失败，页面会自动切换到 GitHub 链接。</div>
+      </div>
+    </section>
+
+    <section class="section steps-section">
+      <div class="section-head reveal">
+        <div class="kicker">闭环 / PIPELINE</div>
+        <h2>一帧画面，<br>四次判断。</h2>
+      </div>
+      <ol class="steps">
+        <li class="reveal"><span>01</span><h3>抓屏</h3><p>DXGI 优先，整屏宽度 + 下方 65%，目标 60 FPS。</p></li>
+        <li class="reveal"><span>02</span><h3>感知</h3><p>路面 Lab 分割、蓝色导航线聚类、小地图兜底。</p></li>
+        <li class="reveal"><span>03</span><h3>决策</h3><p>预瞄转向、曲率限速、弯前制动、导航线融合。</p></li>
+        <li class="reveal"><span>04</span><h3>输出</h3><p>虚拟 Xbox / DS4 手柄或键盘扫描码，失焦立即空挡。</p></li>
+      </ol>
+    </section>
+
+    <section class="section rollback-section" id="rollback">
+      <div class="rollback-grid">
+        <div class="rollback-copy reveal">
+          <div class="kicker">记忆 / MEMORY</div>
+          <h2>更新、回退，<br><span class="accent">设置都不会丢。</span></h2>
+          <p>从 v0.5.0 起，用户设置独立保存在用户目录。安装包升级会自动迁移旧配置；历史版本旁路安装时，会按该版本的配置结构合并当前设置。</p>
+          <div class="path-card">
+            <div><span>用户设置</span><code>%USERPROFILE%\.aracing\config.yaml</code></div>
+            <div><span>自动备份</span><code>%USERPROFILE%\.aracing\backups\</code></div>
+            <div><span>历史版本</span><code>%USERPROFILE%\.aracing\versions\</code></div>
+          </div>
+          <div class="cta-row">
+            <a class="btn ghost" href="https://github.com/Alinyu330/aracing/blob/main/history/README.md" target="_blank" rel="noopener">查看历史版本说明</a>
+            <a class="btn ghost" href="https://github.com/Alinyu330/aracing/tags" target="_blank" rel="noopener">源代码 Git Tags</a>
+          </div>
+        </div>
+        <div class="version-table reveal">
+          <div class="version-head"><span>版本</span><span>日期</span><span>关键词</span></div>
+          <div class="version-row current"><span>v0.5.0</span><span>2026-11-28</span><span>设置持久化 · 历史回退</span></div>
+          <div class="version-row"><span>v0.4.0</span><span>2026-11-28</span><span>蓝色导航线 · 全宽抓屏</span></div>
+          <div class="version-row"><span>v0.3.0</span><span>2026-11-28</span><span>可视化控制台 · 更新检查</span></div>
+          <div class="version-row"><span>v0.2.0</span><span>2026-11-28</span><span>首个公开版本</span></div>
+          <div class="version-foot">历史版本安装包与 SHA256 由 <a href="https://github.com/Alinyu330/aracing/blob/main/history/versions.json" target="_blank" rel="noopener">history/versions.json</a> 固化。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq-section">
+      <div class="section-head reveal">
+        <div class="kicker">准备 / SETUP</div>
+        <h2>开始之前，<br>先看这几条。</h2>
+      </div>
+      <div class="faq-grid">
+        <details class="reveal" open>
+          <summary>需要什么运行环境？</summary>
+          <p>Windows 10/11 64 位；FH5 使用第三人称追车视角、窗口或无边框窗口；建议开启 Data Out（127.0.0.1:5300）。虚拟手柄输出建议安装 ViGEmBus，没有驱动会自动回退键盘。</p>
+        </details>
+        <details class="reveal">
+          <summary>为什么设置目的地后才能跟线？</summary>
+          <p>蓝色导航线是游戏为目的地绘制的。没有目的地时，程序仍会跟随可见路面，但没有蓝线可用。按 F10 可查看 <code>ROUTE</code> 与 <code>MINI</code> 状态。</p>
+        </details>
+        <details class="reveal">
+          <summary>支持哪些游戏？</summary>
+          <p>首个目标是 Forza Horizon 5；FH4 同遥测格式兼容，FH6 使用相同 324 字节格式但未全部实机验证。在线模式自动化可能违反游戏规则，风险自负。</p>
+        </details>
+        <details class="reveal">
+          <summary>下载慢怎么办？</summary>
+          <p>优先使用站内 R2 直连，支持断点续传；如果当前网络访问 Cloudflare 受限，可使用页面上的 gh-proxy / ghproxy.net 镜像，或打开 GitHub Releases 手动下载。</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="final-cta reveal">
+      <div>
+        <div class="kicker">READY / SET / DRIVE</div>
+        <h2>设置目的地。<br>然后按下开始。</h2>
+      </div>
+      <div class="final-actions">
+        <a class="btn primary" href="/download/setup" data-r2="setup" data-gh="https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe" download>下载 v0.5.0 安装包</a>
+        <a class="btn ghost" href="https://github.com/Alinyu330/aracing" target="_blank" rel="noopener">查看源码</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-brand">
+      <svg viewBox="0 0 40 32" aria-hidden="true"><path d="M3 26 15 6l6 10-5 9Z" fill="currentColor"/><path d="M18 26 30 6l7 12-6 8Z" fill="currentColor" opacity=".55"/></svg>
+      <div><strong>ARACING</strong><span>赛车视觉自动驾驶</span></div>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/Alinyu330/aracing" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Alinyu330/aracing/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/Alinyu330/aracing/blob/main/history/README.md" target="_blank" rel="noopener">历史版本</a>
+      <a href="https://github.com/Alinyu330/aracing/blob/main/README.md" target="_blank" rel="noopener">文档</a>
+    </div>
+    <p class="footer-note">仅供学习、研究与单人/离线游戏使用。自动驾驶可能导致碰撞或比赛失败；在线模式使用自动化可能违反游戏规则或触发反作弊，风险由使用者自行承担。本项目不提供任何反作弊绕过手段。</p>
+    <div class="footer-bottom"><span>© 2026 ARacing Project</span><span>Cloudflare R2 · Workers Static Assets</span></div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

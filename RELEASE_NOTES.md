@@ -2,6 +2,8 @@
 
 设置持久化、历史版本回退与归档。
 
+官网：**https://aracing.formatforge.asia**（Cloudflare R2 直连下载，国内可访问）
+
 ## 下载
 
 | 平台 | 文件 |
