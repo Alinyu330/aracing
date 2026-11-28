@@ -38,6 +38,11 @@ class ForzaTelemetry:
     throttle: float = 0.0
     brake: float = 0.0
     steer: float = 0.0
+    # 由相邻两包推导的动态量
+    accel_mps2: float = 0.0
+    yaw_rate: float = 0.0
+    lateral_g: float = 0.0
+    slip_angle_deg: float = 0.0
     raw_length: int = 0
     layout: str = "sled"
     received_at: float = field(default=0.0, repr=False)
@@ -176,9 +181,37 @@ class ForzaListener:
             if packet is None:
                 continue
             with self._lock:
+                previous = self._latest
+            if previous is not None:
+                self._derive(packet, previous)
+            with self._lock:
                 self._latest = packet
                 self._packets += 1
                 self._lengths[len(data)] = self._lengths.get(len(data), 0) + 1
+
+    @staticmethod
+    def _derive(packet: ForzaTelemetry, previous: ForzaTelemetry) -> None:
+        """由上一包推导加速度、yaw rate、横向 G 与侧滑角。"""
+        dt = packet.received_at - previous.received_at
+        if not 0.001 < dt < 0.5:
+            return
+        packet.accel_mps2 = (packet.speed_mps - previous.speed_mps) / dt
+        dyaw = math.atan2(
+            math.sin(packet.yaw - previous.yaw), math.cos(packet.yaw - previous.yaw)
+        )
+        packet.yaw_rate = dyaw / dt
+        packet.lateral_g = packet.speed_mps * packet.yaw_rate / 9.81
+        speed = math.hypot(packet.velocity_x, packet.velocity_z)
+        if speed > 2.0:
+            forward = (
+                packet.velocity_x * math.sin(packet.yaw)
+                + packet.velocity_z * math.cos(packet.yaw)
+            )
+            lateral = (
+                packet.velocity_x * math.cos(packet.yaw)
+                - packet.velocity_z * math.sin(packet.yaw)
+            )
+            packet.slip_angle_deg = math.degrees(math.atan2(lateral, abs(forward)))
 
     def get(self) -> ForzaTelemetry | None:
         with self._lock:

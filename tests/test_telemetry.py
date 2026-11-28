@@ -48,6 +48,19 @@ def _fh_packet(speed_mps: float = 27.78) -> bytes:
 
 
 class TelemetryTests(unittest.TestCase):
+    def test_derived_dynamics(self) -> None:
+        previous = parse_forza_packet(_fh_packet(20.0))
+        current = parse_forza_packet(_fh_packet(24.0))
+        assert previous is not None and current is not None
+        previous.received_at = 100.0
+        current.received_at = 100.1
+        current.yaw = previous.yaw + 0.05
+        ForzaListener._derive(current, previous)
+        self.assertAlmostEqual(current.accel_mps2, 40.0, places=1)
+        self.assertAlmostEqual(current.yaw_rate, 0.5, places=2)
+        self.assertGreater(current.lateral_g, 0.0)
+        self.assertNotEqual(current.slip_angle_deg, 0.0)
+
     def test_dash_packet(self) -> None:
         packet = parse_forza_packet(_dash_packet())
         self.assertIsNotNone(packet)

@@ -257,10 +257,11 @@ class RacingGui:
         cards = [
             ("speed", "当前速度"), ("target", "目标速度"), ("fps", "帧率"), ("telemetry", "遥测 / 比赛"),
             ("road", "路面识别"), ("route", "导航线"), ("minimap", "小地图"), ("map", "赛道地图"),
+            ("memory", "内存数据"), ("slip", "侧滑 / 横向 G"),
         ]
         for index, (key, title) in enumerate(cards):
             card = self._card(top, key, title)
-            card.grid(row=index // 4, column=index % 4, sticky="nsew",
+            card.grid(row=index // 5, column=index % 5, sticky="nsew",
                       padx=7, pady=7, ipady=4)
 
         controls = tk.Frame(self.dashboard, bg=BG)
@@ -401,6 +402,7 @@ class RacingGui:
         self.set_blend = tk.StringVar()
         self.set_route_speed = tk.StringVar()
         self.float_var = tk.BooleanVar(value=bool(self.settings.get("floating_window", False)))
+        self.set_memory = tk.BooleanVar()
 
         row = 0
         row = self._form_row(form, row, "输入后端", ttk.Combobox(
@@ -427,6 +429,9 @@ class RacingGui:
             form, variable=self.float_var, bg=CARD, activebackground=CARD,
             text="鼠标靠近展开 · 离开 3 秒吸附屏幕边缘", font=FONT_SMALL,
             command=self._toggle_floating))
+        row = self._form_row(form, row, "内存读取（实验性）", tk.Checkbutton(
+            form, variable=self.set_memory, bg=CARD, activebackground=CARD,
+            text="自动定位游戏速度 · 在线使用有风险", font=FONT_SMALL))
 
         buttons = tk.Frame(left, bg=CARD)
         buttons.pack(fill="x", padx=18, pady=(16, 6))
@@ -505,6 +510,7 @@ class RacingGui:
         self.set_blend.set(f"{cfg.route.blend:g}")
         self.set_route_speed.set(f"{cfg.route.only_speed_kmh:g}")
         self.float_var.set(bool(self.settings.get("floating_window", False)))
+        self.set_memory.set(bool(cfg.memory.enabled))
 
     def _collect_settings_raw(self) -> dict:
         raw = read_effective(self.app_dir)
@@ -532,6 +538,8 @@ class RacingGui:
         raw["route"]["enabled"] = bool(self.set_route.get())
         raw["route"]["blend"] = number(self.set_blend, "融合权重")
         raw["route"]["only_speed_kmh"] = number(self.set_route_speed, "仅导航线速度")
+        raw.setdefault("memory", {})
+        raw["memory"]["enabled"] = bool(self.set_memory.get())
         return raw
 
     def _save_settings_from_form(self) -> None:
@@ -875,6 +883,8 @@ class RacingGui:
             self.header_status.configure(text="未运行", bg="#31465e")
             self.header_dot.itemconfigure(self.header_dot_item, fill=MUTED)
             self.footer_left.configure(text="输入：--   状态：未运行")
+            self.card_memory.configure(text="--", fg=MUTED)
+            self.card_slip.configure(text="--", fg=MUTED)
             return
         self._set_running(True)
         paused = bool(data.get("paused"))
@@ -911,6 +921,20 @@ class RacingGui:
             )
         else:
             self.card_map.configure(text="未启用")
+        memory_valid = bool(data.get("memory_valid"))
+        memory_message = str(data.get("memory_message", "未启用"))
+        if memory_valid:
+            self.card_memory.configure(
+                text=f"{float(data.get('memory_speed_kmh', 0)):.0f} km/h", fg=OK
+            )
+        else:
+            self.card_memory.configure(text=memory_message[:12], fg=MUTED)
+        slip = float(data.get("slip_angle_deg", 0.0))
+        lateral = float(data.get("lateral_g", 0.0))
+        self.card_slip.configure(
+            text=f"{slip:+.0f}° / {lateral:.2f}g",
+            fg=WARN if abs(slip) > 8.0 or abs(lateral) > 1.35 else TEXT,
+        )
         self._show_telem_warning(self._running and not telemetry and not bool(data.get("dry_run")))
         if paused:
             self.header_status.configure(text="已暂停", bg="#8a5a00")

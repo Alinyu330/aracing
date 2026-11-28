@@ -16,7 +16,7 @@ class ConfigError(ValueError):
 
 _ALLOWED_TOP_LEVEL = {
     "capture", "perception", "route", "control", "telemetry",
-    "track", "companion", "input", "safety", "debug", "dry_run",
+    "track", "companion", "input", "safety", "memory", "debug", "dry_run",
 }
 
 
@@ -335,6 +335,16 @@ class ControlConfig:
     speed_deadband_kmh: float = 6.0
     low_confidence: float = 0.35
     low_confidence_speed_kmh: float = 70.0
+    # 加速度前馈：按当前加速度预测未来速度，提前收油/补油
+    accel_feedforward_s: float = 0.30
+    # 侧滑补偿：按速度方向与车头夹角反打方向，抑制漂移；需实机校准符号
+    slip_compensation: float = 0.0
+    max_slip_compensation: float = 0.35
+    # 横向 G 限速
+    max_lateral_g: float = 1.35
+    # 发动机转速保护（接近红线时收油）
+    rpm_limit: float = 7800.0
+    rpm_throttle_cut: float = 0.75
 
     def __post_init__(self) -> None:
         if not 0.05 <= self.max_steer <= 1.0:
@@ -351,6 +361,18 @@ class ControlConfig:
             raise ConfigError("control 预瞄区间不合法")
         if self.fallback_speed_kmh <= 0:
             raise ConfigError("control.fallback_speed_kmh 必须大于 0")
+        if not 0.0 <= self.accel_feedforward_s <= 2.0:
+            raise ConfigError("control.accel_feedforward_s 应在 0~2 之间")
+        if not 0.0 <= self.slip_compensation <= 2.0:
+            raise ConfigError("control.slip_compensation 应在 0~2 之间")
+        if not 0.0 <= self.max_slip_compensation <= 1.0:
+            raise ConfigError("control.max_slip_compensation 应在 0~1 之间")
+        if self.max_lateral_g <= 0:
+            raise ConfigError("control.max_lateral_g 必须大于 0")
+        if self.rpm_limit <= 0:
+            raise ConfigError("control.rpm_limit 必须大于 0")
+        if not 0.0 <= self.rpm_throttle_cut <= 1.0:
+            raise ConfigError("control.rpm_throttle_cut 应在 0~1 之间")
 
     @classmethod
     def from_dict(cls, data: Any) -> "ControlConfig":
@@ -373,6 +395,12 @@ class ControlConfig:
             speed_deadband_kmh=_num(data, "speed_deadband_kmh", 6.0, "control"),
             low_confidence=_num(data, "low_confidence", 0.35, "control"),
             low_confidence_speed_kmh=_num(data, "low_confidence_speed_kmh", 70.0, "control"),
+            accel_feedforward_s=_num(data, "accel_feedforward_s", 0.30, "control"),
+            slip_compensation=_num(data, "slip_compensation", 0.0, "control"),
+            max_slip_compensation=_num(data, "max_slip_compensation", 0.35, "control"),
+            max_lateral_g=_num(data, "max_lateral_g", 1.35, "control"),
+            rpm_limit=_num(data, "rpm_limit", 7800.0, "control"),
+            rpm_throttle_cut=_num(data, "rpm_throttle_cut", 0.75, "control"),
         )
 
 
@@ -530,6 +558,56 @@ class SafetyConfig:
 
 
 @dataclass
+class MemoryConfig:
+    """实验性：从游戏进程内存读取车辆数据。
+
+    默认关闭。开启后按 Data Out 速度动态扫描进程内存，自动定位速度字段；
+    在线模式使用可能触发反作弊，风险由使用者承担。
+    """
+
+    enabled: bool = False
+    process_names: list[str] = field(
+        default_factory=lambda: ["ForzaHorizon5.exe", "ForzaHorizon4.exe"]
+    )
+    scan_enabled: bool = True
+    scan_chunk_mb: int = 32
+    max_candidates: int = 8
+    read_interval_s: float = 0.08
+    speed_tolerance: float = 0.15
+
+    def __post_init__(self) -> None:
+        if not self.process_names or not all(name.strip() for name in self.process_names):
+            raise ConfigError("memory.process_names 不能为空")
+        if not 1 <= self.scan_chunk_mb <= 256:
+            raise ConfigError("memory.scan_chunk_mb 应在 1~256 之间")
+        if not 1 <= self.max_candidates <= 64:
+            raise ConfigError("memory.max_candidates 应在 1~64 之间")
+        if self.read_interval_s <= 0:
+            raise ConfigError("memory.read_interval_s 必须大于 0")
+        if self.speed_tolerance <= 0:
+            raise ConfigError("memory.speed_tolerance 必须大于 0")
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "MemoryConfig":
+        _check_keys(data, cls, "memory")
+        data = data or {}
+        names = data.get("process_names", ["ForzaHorizon5.exe", "ForzaHorizon4.exe"])
+        if not isinstance(names, (list, tuple)) or not all(
+            isinstance(item, str) for item in names
+        ):
+            raise ConfigError("memory.process_names 必须是字符串列表")
+        return cls(
+            enabled=_bool(data, "enabled", False, "memory"),
+            process_names=[str(item) for item in names],
+            scan_enabled=_bool(data, "scan_enabled", True, "memory"),
+            scan_chunk_mb=_int(data, "scan_chunk_mb", 32, "memory"),
+            max_candidates=_int(data, "max_candidates", 8, "memory"),
+            read_interval_s=_num(data, "read_interval_s", 0.08, "memory"),
+            speed_tolerance=_num(data, "speed_tolerance", 0.15, "memory"),
+        )
+
+
+@dataclass
 class Config:
     capture: CaptureConfig = field(default_factory=CaptureConfig)
     perception: PerceptionConfig = field(default_factory=PerceptionConfig)
@@ -540,6 +618,7 @@ class Config:
     companion: CompanionConfig = field(default_factory=CompanionConfig)
     input: InputConfig = field(default_factory=InputConfig)
     safety: SafetyConfig = field(default_factory=SafetyConfig)
+    memory: MemoryConfig = field(default_factory=MemoryConfig)
     debug: bool = False
     dry_run: bool = False
 
@@ -561,6 +640,7 @@ class Config:
             companion=CompanionConfig.from_dict(raw.get("companion")),
             input=InputConfig.from_dict(raw.get("input")),
             safety=SafetyConfig.from_dict(raw.get("safety")),
+            memory=MemoryConfig.from_dict(raw.get("memory")),
             debug=bool(raw.get("debug", False)),
             dry_run=bool(raw.get("dry_run", False)),
         )

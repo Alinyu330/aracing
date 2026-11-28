@@ -155,6 +155,42 @@
           "size": 37348
         }
       }
+    },
+    {
+      "version": "0.6.0",
+      "published_at": "2026-11-29",
+      "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.6.0",
+      "summary": "桌面悬浮窗与全新控制台界面",
+      "notes": [
+        "桌面悬浮窗：悬停展开、离开 3 秒吸附边缘",
+        "悬浮窗内开始/停止、暂停/恢复与实时数据",
+        "设置页新增桌面悬浮窗开关，默认关闭",
+        "控制台界面优化：卡片、状态点、按钮与日志区",
+        "继承 v0.5.0 的设置持久化与历史回退"
+      ],
+      "launch_args": ["gui"],
+      "has_gui": true,
+      "config": "configs/v0.6.0.yaml",
+      "assets": {
+        "portable": {
+          "name": "ARacing-0.6.0-win64-portable.zip",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-portable.zip",
+          "sha256": "6c9008582087eed0a582fb49393048b6a4b48e14184b50a85df276ebfbdfa64b",
+          "size": 92652777
+        },
+        "setup": {
+          "name": "ARacing-0.6.0-win64-setup.exe",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-setup.exe",
+          "sha256": "9de72c90a061088c7e1cf3bae4b08724882778deb4da60692e69643e5e17e530",
+          "size": 67275782
+        },
+        "apk": {
+          "name": "ARacing-Companion-0.6.0.apk",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-Companion-0.6.0.apk",
+          "sha256": "12a890397182a09c889c4b8ca7232dc01e54706b3a8073ec2d8e294bb4e112e1",
+          "size": 37348
+        }
+      }
     }
   ]
 }

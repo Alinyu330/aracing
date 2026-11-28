@@ -90,6 +90,16 @@ control:
   speed_deadband_kmh: 6
   low_confidence: 0.35
   low_confidence_speed_kmh: 70
+  # 加速度前馈：按当前加速度预测未来速度，提前收油/补油（秒）
+  accel_feedforward_s: 0.30
+  # 侧滑补偿：按速度方向与车头夹角反打方向，抑制漂移；需实机校准符号，0 表示关闭
+  slip_compensation: 0
+  max_slip_compensation: 0.35
+  # 横向 G 限速：超过该横向加速度的弯道会继续降速
+  max_lateral_g: 1.35
+  # 转速保护：接近红线时收油
+  rpm_limit: 7800
+  rpm_throttle_cut: 0.75
 
 telemetry:
   enabled: true
@@ -143,3 +153,17 @@ safety:
   focus_window: Forza Horizon 5
   max_runtime_s: 0
   capture_retries: 5
+
+memory:
+  # 实验性：从游戏进程内存读取车辆数据。
+  # 开启后按 Data Out 速度动态扫描进程内存，自动定位速度字段，并与遥测融合。
+  # 在线模式使用内存读取可能触发反作弊，风险由使用者承担。
+  enabled: false
+  process_names: [ForzaHorizon5.exe, ForzaHorizon4.exe]
+  scan_enabled: true
+  # 每次扫描的内存块大小（MB），越小越不容易卡顿
+  scan_chunk_mb: 32
+  max_candidates: 8
+  read_interval_s: 0.08
+  # 速度匹配容差（m/s）
+  speed_tolerance: 0.15

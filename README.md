@@ -2,7 +2,7 @@
 
 > 赛车游戏视觉自动驾驶 · 实时识别赛道与蓝色导航线、弯前制动、完成比赛
 
-**版本：v0.6.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
+**版本：v0.7.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
 
 **官网：https://aracing.formatforge.asia**（Cloudflare R2 直连下载，国内可访问）
 
@@ -11,7 +11,8 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 发送给游戏。可视化控制台负责启停、设备诊断和更新检查。当前首个目标是
 **Forza Horizon 5**（FH4 同格式兼容；FH6 使用相同 324 字节遥测格式，未实机验证）。
 
-> 仅建议用于单人 / 离线模式。在线模式自动化可能违反游戏规则或触发反作弊，风险自负；
+> 默认只使用屏幕视觉 + Forza Data Out 遥测。可选内存读取默认关闭；
+> 在线模式使用自动化或内存读取可能违反游戏规则或触发反作弊，风险自负；
 > 本项目不包含任何反作弊规避。
 
 ---
@@ -20,10 +21,10 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 | 平台 | 文件 | GitHub | 国内加速（gh-proxy） |
 |---|---|---|---|
-| Windows 安装包 | `ARacing-0.6.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-setup.exe) |
-| Windows 便携版 | `ARacing-0.6.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-portable.zip) |
-| Android 伴侣 App | `ARacing-Companion-0.6.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-Companion-0.6.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-Companion-0.6.0.apk) |
-| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/SHA256SUMS.txt) |
+| Windows 安装包 | `ARacing-0.7.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-0.7.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-0.7.0-win64-setup.exe) |
+| Windows 便携版 | `ARacing-0.7.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-0.7.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-0.7.0-win64-portable.zip) |
+| Android 伴侣 App | `ARacing-Companion-0.7.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-Companion-0.7.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-Companion-0.7.0.apk) |
+| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.7.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.7.0/SHA256SUMS.txt) |
 
 **官网直连（推荐）**：打开 **https://aracing.formatforge.asia/#download**，
 安装包由 Cloudflare R2 提供，支持断点续传与浏览器长缓存，国内可直接访问。
@@ -37,14 +38,21 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 **Android 端说明**
 
-`ARacing-Companion-0.6.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
+`ARacing-Companion-0.7.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
 速度、目标速度、FPS、路面状态、地图进度和弯前限速。它**不包含安卓端自动驾驶**。
 安卓端若要直接控制游戏，需要全新的 MediaProjection + Accessibility 架构，
 且很可能被 QQ飞车等游戏的反作弊限制，本版本不做承诺。
 
 ---
 
-## v0.6.0 功能
+## v0.7.0 功能
+
+- **内存读取（实验性）**：开启后自动查找 Forza 进程，以 Data Out 速度为参考动态扫描内存，
+  锁定速度字段后与遥测融合，降低延迟。设置页开关，默认关闭；在线使用有反作弊风险。
+- **控车增强**：加速度前馈预测、横向 G 反馈限速、RPM 红线保护；侧滑补偿可配置
+  （默认关闭，需实机校准符号）。
+- **遥测动态量**：加速度、yaw rate、横向 G、侧滑角实时计算，仪表盘新增
+  “内存数据”“侧滑 / 横向 G”卡片。
 
 - **桌面悬浮窗**：屏幕边缘小条，鼠标靠近自动展开为监控面板；内置自动驾驶开始/停止、
   暂停/恢复，实时显示速度、目标速度、FPS、导航线与遥测；鼠标离开 3 秒后收起并吸附到
@@ -86,7 +94,7 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 ## 快速开始（安装包）
 
-1. 下载并运行 `ARacing-0.6.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
+1. 下载并运行 `ARacing-0.7.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
 2. 建议先运行开始菜单里的 **ARacing 设备自检**，确认抓屏、遥测端口和手柄。
 3. 虚拟手柄（Xbox 360 / DualShock 4）需要 [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases)；
    没有驱动时可在 `config.yaml` 中把 `input.backend` 改为 `keyboard`，或保持
@@ -331,7 +339,7 @@ GitHub API 或加速域名在当前网络不可达。可稍后重试，或手动
 需要时降低 `route.blend` 或 `route.route_gain`，或点击“重新采样路面”。
 
 **更新/回退后设置丢失**
-v0.6.0 起请使用“设置”页保存，设置会写入 `%USERPROFILE%\.aracing\config.yaml`；
+v0.7.0 起请使用“设置”页保存，设置会写入 `%USERPROFILE%\.aracing\config.yaml`；
 更新/回退不会删除。若仍丢失，检查该文件是否存在，以及
 `%USERPROFILE%\.aracing\backups\` 中最新的备份。安装旧版本前，应用会把当前设置
 合并成该版本兼容的配置。
@@ -362,9 +370,18 @@ v0.6.0 起请使用“设置”页保存，设置会写入 `%USERPROFILE%\.araci
 
 ## 版本信息
 
+### v0.7.0
+
+- 实验性内存读取：自动查找 Forza 进程，动态扫描并锁定速度字段，与遥测融合
+- 控车增强：加速度前馈预测、横向 G 反馈限速、RPM 红线保护
+- 侧滑角、yaw rate、横向 G 实时计算；侧滑补偿可配置（默认关闭）
+- 仪表盘新增“内存数据”“侧滑 / 横向 G”卡片
+- 设置页新增“内存读取（实验性）”开关，默认关闭
+- 79 个单元/集成测试与合成路况闭环自检
+
 ### v0.6.0
 
-- 桌面悬浮窗：屏幕边缘小条，鼠标靠近展开，离开 3 秒吸附最近屏幕边缘
+- 桌面悬浮窗：边缘小条，鼠标靠近展开，离开 3 秒吸附最近屏幕边缘
 - 悬浮窗内置自动驾驶开始/停止、暂停/恢复，以及速度、目标速度、FPS、导航线、遥测监控
 - 设置页新增“桌面悬浮窗”开关，默认关闭，开启后立即生效
 - 控制台界面优化：卡片强调色条与单位、状态圆点、按状态变色、按钮分组配色
@@ -426,6 +443,7 @@ aracing/
   input/            虚拟手柄 / 键盘 / mock
   gui.py            可视化控制台
   floating.py       桌面悬浮窗（悬停展开、边缘吸附）
+  game_memory.py    实验性游戏内存读取（自动定位速度字段）
   devices.py        物理手柄/方向盘枚举
   updater.py        更新检查
   status_server.py  只读状态 + 本机控制
@@ -447,7 +465,7 @@ Copy-Item config.yaml,config.default.yaml,README.md -Destination dist\ARacing -F
 Copy-Item packaging\start_autodrive.cmd,packaging\device_check.cmd -Destination dist\ARacing -Force
 Copy-Item history -Destination dist\ARacing -Recurse -Force
 # 需要 Android SDK build-tools 34 与 platform 35：
-powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing -Version 0.6.0
+powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing -Version 0.7.0
 ISCC.exe packaging\aracing.iss
 ```
 
@@ -456,7 +474,7 @@ ISCC.exe packaging\aracing.iss
 ## 免责声明
 
 本项目仅供学习、研究与单人/离线游戏使用。自动驾驶可能导致碰撞、失控或比赛失败；
-在线模式使用自动化可能违反游戏服务条款或触发反作弊，风险由使用者自行承担。
+在线模式使用自动化或内存读取可能违反游戏服务条款或触发反作弊，风险由使用者自行承担。
 本项目不提供任何反作弊绕过或规避手段。使用前请先备份存档，并随时准备按 `F8` 接管。
 
 仓库暂未指定开源许可证；如需转载、二次分发或商用，请先联系仓库作者。

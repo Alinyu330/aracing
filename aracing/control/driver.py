@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -140,6 +141,10 @@ class Driver:
             if map_plan.available:
                 planned = min(planned, map_plan.speed_kmh)
 
+        # 横向 G 反馈：实际过弯 G 超限时继续降速，避免推头/打滑
+        if telemetry is not None and abs(telemetry.lateral_g) > cfg.max_lateral_g:
+            planned = min(planned, max(cfg.min_speed_kmh, telemetry.speed_kmh * 0.92))
+
         alpha = 1.0 - cfg.speed_smoothing
         smoothed = self._target_speed + (planned - self._target_speed) * alpha
         if map_plan.available and map_plan.speed_kmh < smoothed:
@@ -165,6 +170,14 @@ class Driver:
             steer_raw = route_cfg.minimap_gain * minimap.offset
 
         steer_raw = max(-cfg.max_steer, min(cfg.max_steer, steer_raw))
+        # 侧滑补偿：速度方向与车头夹角越大，越需要反打方向（默认关闭，需实机校准符号）
+        if telemetry is not None and cfg.slip_compensation > 0.0:
+            slip = math.radians(max(-45.0, min(45.0, telemetry.slip_angle_deg)))
+            compensation = cfg.slip_compensation * slip
+            compensation = max(
+                -cfg.max_slip_compensation, min(cfg.max_slip_compensation, compensation)
+            )
+            steer_raw = max(-cfg.max_steer, min(cfg.max_steer, steer_raw - compensation))
         self._steer += (steer_raw - self._steer) * (1.0 - cfg.steer_smoothing)
         self._steer = max(-cfg.max_steer, min(cfg.max_steer, self._steer))
 
@@ -185,7 +198,10 @@ class Driver:
                 **route_fields,
             )
 
-        error = self._target_speed - telemetry.speed_kmh
+        predicted_speed = (
+            telemetry.speed_kmh + telemetry.accel_mps2 * 3.6 * cfg.accel_feedforward_s
+        )
+        error = self._target_speed - predicted_speed
         if error > cfg.speed_deadband_kmh:
             throttle = min(1.0, error * cfg.throttle_gain)
             brake = 0.0
@@ -195,6 +211,8 @@ class Driver:
         else:
             throttle = 0.15
             brake = 0.0
+        if telemetry.engine_rpm > cfg.rpm_limit and throttle > 0.0:
+            throttle *= cfg.rpm_throttle_cut
 
         return DriveCommand(
             steer=self._steer,

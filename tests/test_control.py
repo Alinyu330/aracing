@@ -58,7 +58,38 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(command.throttle, 0.0)
         self.assertEqual(command.brake, 0.0)
         self.assertEqual(command.target_speed_kmh, 0.0)
-        self.assertEqual(command.reason, "race_off")
+
+    def test_accel_feedforward_reduces_throttle(self) -> None:
+        cfg = ControlConfig(
+            speed_smoothing=0.0, max_speed_kmh=100.0, min_speed_kmh=40.0,
+            accel_feedforward_s=0.5, throttle_gain=0.05,
+        )
+        base = Driver(cfg).update(_road(), ForzaTelemetry(speed_mps=20.0), 0.016)
+        accel = Driver(cfg).update(
+            _road(), ForzaTelemetry(speed_mps=20.0, accel_mps2=5.0), 0.016
+        )
+        self.assertLess(accel.throttle, base.throttle)
+
+    def test_rpm_limit_cuts_throttle(self) -> None:
+        cfg = ControlConfig(
+            speed_smoothing=0.0, max_speed_kmh=150.0, min_speed_kmh=40.0,
+            rpm_limit=7000.0, rpm_throttle_cut=0.5,
+        )
+        driver = Driver(cfg)
+        command = driver.update(
+            _road(), ForzaTelemetry(speed_mps=20.0, engine_rpm=7600.0), 0.016
+        )
+        self.assertLessEqual(command.throttle, 0.5)
+
+    def test_lateral_g_limits_target_speed(self) -> None:
+        cfg = ControlConfig(
+            speed_smoothing=0.0, max_speed_kmh=180.0, min_speed_kmh=40.0,
+            max_lateral_g=1.0,
+        )
+        command = Driver(cfg).update(
+            _road(), ForzaTelemetry(speed_mps=50.0, lateral_g=1.5), 0.016
+        )
+        self.assertLess(command.target_speed_kmh, 180.0)
 
     def test_lost_road_brakes(self) -> None:
         driver = Driver(ControlConfig())

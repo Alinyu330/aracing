@@ -12,6 +12,7 @@ from . import __version__
 from .capture import ScreenCapture
 from .config import Config
 from .control.driver import Driver
+from .game_memory import GameMemoryReader
 from .hotkeys import Hotkeys
 from .input import InputBackend, create_input
 from .input.mock import MockInput
@@ -65,6 +66,7 @@ class RacingApp:
         )
 
         listener: ForzaListener | None = None
+        memory_reader: GameMemoryReader | None = None
         inp: InputBackend | None = None
         logger: SessionLogger | None = None
         status_server: StatusServer | None = None
@@ -99,6 +101,13 @@ class RacingApp:
             if cfg.telemetry.enabled:
                 listener = ForzaListener(cfg.telemetry.port, cfg.telemetry.timeout_s)
                 listener.start()
+            if cfg.memory.enabled:
+                memory_reader = GameMemoryReader(cfg.memory)
+                memory_reader.start()
+                log.info(
+                    "内存读取（实验性）：已开启，目标进程 %s；在线模式风险自负",
+                    ", ".join(cfg.memory.process_names),
+                )
             logger = SessionLogger(cfg.telemetry)
 
             if cfg.companion.enabled:
@@ -158,6 +167,7 @@ class RacingApp:
                 logger,
                 status_state,
                 control,
+                memory_reader,
             )
         finally:
             if status_server is not None:
@@ -169,6 +179,8 @@ class RacingApp:
                     log.exception("关闭输入后端失败")
             if listener is not None:
                 listener.stop()
+            if memory_reader is not None:
+                memory_reader.stop()
             if logger is not None:
                 logger.close()
             capture.close()
@@ -192,6 +204,7 @@ class RacingApp:
         logger: SessionLogger | None,
         status_state: StatusState,
         control: ControlQueue,
+        memory_reader: GameMemoryReader | None = None,
     ) -> int:
         cfg = self.cfg
         running = True
@@ -280,6 +293,15 @@ class RacingApp:
 
             loop_start = time.perf_counter()
             telemetry = listener.get() if listener is not None else None
+            memory_state = None
+            if memory_reader is not None:
+                if telemetry is not None:
+                    memory_reader.update_reference(telemetry.speed_mps)
+                memory_state = memory_reader.get()
+                if memory_state.valid and telemetry is not None:
+                    # 内存速度延迟更低；偏差过大时以遥测为准，避免候选误锁
+                    if abs(memory_state.speed_mps - telemetry.speed_mps) < 2.0:
+                        telemetry.speed_mps = memory_state.speed_mps
             if telemetry is not None and not telemetry.is_race_on:
                 if not race_off:
                     race_off = True
@@ -369,6 +391,13 @@ class RacingApp:
                 map_available=command.map_available,
                 map_limit_kmh=command.map_limit_kmh,
                 map_progress_m=command.map_progress_m,
+                memory_valid=(memory_state.valid if memory_state is not None else False),
+                memory_speed_kmh=(memory_state.speed_mps * 3.6 if memory_state is not None else 0.0),
+                memory_message=(memory_state.message if memory_state is not None else "未启用"),
+                memory_candidates=(memory_state.candidates if memory_state is not None else 0),
+                accel_mps2=(telemetry.accel_mps2 if telemetry is not None else 0.0),
+                lateral_g=(telemetry.lateral_g if telemetry is not None else 0.0),
+                slip_angle_deg=(telemetry.slip_angle_deg if telemetry is not None else 0.0),
             )
 
             if logger is not None:

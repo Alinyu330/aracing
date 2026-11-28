@@ -71,6 +71,13 @@ class StatusState:
             "track_length_m": 0.0,
             "track_closed": False,
             "track_source": "",
+            "memory_valid": False,
+            "memory_speed_kmh": 0.0,
+            "memory_message": "未启用",
+            "memory_candidates": 0,
+            "accel_mps2": 0.0,
+            "lateral_g": 0.0,
+            "slip_angle_deg": 0.0,
         }
 
     def update(self, **values) -> None:
