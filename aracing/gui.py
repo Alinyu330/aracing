@@ -27,6 +27,7 @@ from . import __version__
 from . import history as history_mod
 from .config import Config, ConfigError, InputConfig
 from .devices import PhysicalDevice, list_physical_devices, read_axes
+from .floating import FloatingWindow
 from .input import create_input
 from .settings_store import (
     BACKUP_DIR,
@@ -55,6 +56,17 @@ WARN = "#d97706"
 FONT = ("Microsoft YaHei UI", 10)
 FONT_SMALL = ("Microsoft YaHei UI", 9)
 FONT_MONO = ("Consolas", 9)
+CARD_LINE = "#dbe3ec"
+CARD_UNITS = {
+    "speed": "km/h",
+    "target": "km/h",
+    "fps": "FPS",
+    "telemetry": "状态",
+    "road": "置信度",
+    "route": "置信度",
+    "minimap": "状态",
+    "map": "进度",
+}
 
 
 def _hide_console() -> None:
@@ -112,6 +124,7 @@ class RacingGui:
         self._running = False
         self._paused = False
         self._telem_warn_visible = False
+        self.floating: FloatingWindow | None = None
 
         self.root.title(f"ARacing 控制台  v{__version__}")
         self.root.geometry("1140x760")
@@ -126,6 +139,7 @@ class RacingGui:
         self.root.after(700, self._refresh_devices)
         self.root.after(1500, lambda: self._check_updates(auto=True))
         self.root.after(1000, self._poll_child)
+        self.root.after(600, self._init_floating)
 
     # ---------- settings ----------
 
@@ -152,8 +166,15 @@ class RacingGui:
         style.configure("Danger.TButton", font=(FONT[0], 10, "bold"), foreground="#ffffff",
                         background="#c0392b", borderwidth=0)
         style.map("Danger.TButton", background=[("active", "#962d22"), ("disabled", "#d7a19a")])
+        style.configure("Pause.TButton", font=(FONT[0], 10, "bold"), foreground="#8a5a00",
+                        background="#ffe8bf", borderwidth=0)
+        style.map("Pause.TButton", background=[("active", "#ffd89a"), ("disabled", "#f3e6d2")])
+        style.configure("Ghost.TButton", font=FONT, foreground=TEXT, background="#e7edf5",
+                        borderwidth=0)
+        style.map("Ghost.TButton", background=[("active", "#d8e2ee")])
         style.configure("TNotebook", background=BG, borderwidth=0)
         style.configure("TNotebook.Tab", font=FONT, padding=(18, 8))
+        style.map("TNotebook.Tab", background=[("selected", CARD)], foreground=[("selected", ACCENT)])
         style.configure("Treeview", font=FONT_SMALL, rowheight=24, background=CARD, fieldbackground=CARD)
         style.configure("Treeview.Heading", font=(FONT[0], 9, "bold"))
 
@@ -161,13 +182,17 @@ class RacingGui:
         header = tk.Frame(self.root, bg=HEADER, height=72)
         header.pack(fill="x")
         header.pack_propagate(False)
+        tk.Frame(header, bg=ACCENT, width=4).pack(side="left", fill="y")
         tk.Label(header, text="ARacing", bg=HEADER, fg="#ffffff",
-                 font=(FONT[0], 22, "bold")).pack(side="left", padx=(24, 10))
+                 font=(FONT[0], 22, "bold")).pack(side="left", padx=(20, 10))
         tk.Label(header, text=f"v{__version__}  赛车视觉自动驾驶控制台", bg=HEADER, fg="#a9c1dc",
                  font=(FONT[0], 10)).pack(side="left")
         self.header_status = tk.Label(header, text="未运行", bg="#31465e", fg="#ffffff",
                                       font=(FONT[0], 9, "bold"), padx=14, pady=5)
-        self.header_status.pack(side="right", padx=24)
+        self.header_status.pack(side="right", padx=(0, 24))
+        self.header_dot = tk.Canvas(header, width=10, height=10, bg=HEADER, highlightthickness=0)
+        self.header_dot.pack(side="right", padx=(0, 7))
+        self.header_dot_item = self.header_dot.create_oval(2, 2, 8, 8, fill=MUTED, outline="")
         self.update_banner = tk.Frame(self.root, bg="#fff3cd")
         self.update_banner_label = tk.Label(self.update_banner, text="", bg="#fff3cd", fg="#7a4b00",
                                             font=(FONT[0], 9, "bold"))
@@ -206,11 +231,21 @@ class RacingGui:
         self.notebook.select(pages.get(self.initial_page, 0))
 
     def _card(self, parent: tk.Widget, key: str, title: str) -> tk.Frame:
-        card = tk.Frame(parent, bg=CARD, highlightthickness=0)
-        tk.Label(card, text=title, bg=CARD, fg=MUTED, font=FONT_SMALL).pack(anchor="w", padx=16, pady=(12, 0))
-        value = tk.Label(card, text="--", bg=CARD, fg=TEXT, font=(FONT[0], 24, "bold"))
-        value.pack(anchor="w", padx=16, pady=(0, 12))
+        card = tk.Frame(parent, bg=CARD, highlightbackground=CARD_LINE,
+                        highlightcolor=CARD_LINE, highlightthickness=1)
+        accent = tk.Frame(card, bg=ACCENT, height=3)
+        accent.pack(fill="x")
+        head = tk.Frame(card, bg=CARD)
+        head.pack(fill="x", padx=14, pady=(9, 0))
+        tk.Label(head, text=title, bg=CARD, fg=MUTED, font=FONT_SMALL).pack(side="left")
+        unit = CARD_UNITS.get(key)
+        if unit:
+            tk.Label(head, text=unit, bg=CARD, fg="#9aa8b8",
+                     font=(FONT[0], 8)).pack(side="right")
+        value = tk.Label(card, text="--", bg=CARD, fg=TEXT, font=("Consolas", 23, "bold"))
+        value.pack(anchor="w", padx=14, pady=(1, 10))
         setattr(self, f"card_{key}", value)
+        setattr(self, f"accent_{key}", accent)
         return card
 
     def _build_dashboard(self) -> None:
@@ -232,27 +267,30 @@ class RacingGui:
         self.start_btn = ttk.Button(controls, text="开始自动驾驶", style="Accent.TButton",
                                     command=self._start)
         self.start_btn.pack(side="left", padx=(0, 8))
-        self.pause_btn = ttk.Button(controls, text="暂停", command=self._toggle_pause, state="disabled")
+        self.pause_btn = ttk.Button(controls, text="暂停", style="Pause.TButton",
+                                    command=self._toggle_pause, state="disabled")
         self.pause_btn.pack(side="left", padx=8)
-        self.recal_btn = ttk.Button(controls, text="重新采样路面", command=self._recalibrate,
-                                    state="disabled")
+        self.recal_btn = ttk.Button(controls, text="重新采样路面", style="Ghost.TButton",
+                                    command=self._recalibrate, state="disabled")
         self.recal_btn.pack(side="left", padx=8)
         self.stop_btn = ttk.Button(controls, text="停止", style="Danger.TButton",
                                    command=self._stop, state="disabled")
         self.stop_btn.pack(side="left", padx=8)
-        self.update_btn = ttk.Button(controls, text="检查更新", command=lambda: self._check_updates(auto=False))
+        self.update_btn = ttk.Button(controls, text="检查更新", style="Ghost.TButton",
+                                     command=lambda: self._check_updates(auto=False))
         self.update_btn.pack(side="right")
 
-        options = tk.Frame(self.dashboard, bg=BG)
+        options = tk.Frame(self.dashboard, bg=CARD, highlightbackground=CARD_LINE,
+                           highlightcolor=CARD_LINE, highlightthickness=1)
         options.pack(fill="x", padx=13, pady=(8, 0))
         self.debug_var = tk.BooleanVar(value=bool(self.settings.get("debug", False)))
         self.dry_var = tk.BooleanVar(value=bool(self.settings.get("dry_run", False)))
-        tk.Checkbutton(options, text="显示视觉调试窗口", variable=self.debug_var, bg=BG, fg=TEXT,
-                       activebackground=BG, font=FONT_SMALL).pack(side="left")
-        tk.Checkbutton(options, text="仅记录（dry-run，不发输入）", variable=self.dry_var, bg=BG, fg=TEXT,
-                       activebackground=BG, font=FONT_SMALL).pack(side="left", padx=16)
-        tk.Label(options, text="修改 config.yaml 后需重新开始才会生效", bg=BG, fg=MUTED,
-                 font=FONT_SMALL).pack(side="right")
+        tk.Checkbutton(options, text="显示视觉调试窗口", variable=self.debug_var, bg=CARD, fg=TEXT,
+                       activebackground=CARD, font=FONT_SMALL).pack(side="left", padx=(10, 0), pady=6)
+        tk.Checkbutton(options, text="仅记录（dry-run，不发输入）", variable=self.dry_var, bg=CARD, fg=TEXT,
+                       activebackground=CARD, font=FONT_SMALL).pack(side="left", padx=16, pady=6)
+        tk.Label(options, text="修改 config.yaml 后需重新开始才会生效", bg=CARD, fg=MUTED,
+                 font=FONT_SMALL).pack(side="right", padx=10)
 
         self.telem_warn = tk.Label(
             self.dashboard,
@@ -265,8 +303,9 @@ class RacingGui:
         log_frame = tk.Frame(self.dashboard, bg=BG)
         log_frame.pack(fill="both", expand=True, padx=13, pady=10)
         tk.Label(log_frame, text="运行日志", bg=BG, fg=TEXT, font=(FONT[0], 10, "bold")).pack(anchor="w")
-        self.log_view = ScrolledText(log_frame, height=10, bg="#0f1722", fg="#d7e3f1",
-                                     insertbackground="#ffffff", font=FONT_MONO, relief="flat")
+        self.log_view = ScrolledText(log_frame, height=10, bg="#0b121b", fg="#cfe0f3",
+                                     insertbackground="#ffffff", font=FONT_MONO, relief="flat",
+                                     padx=10, pady=8)
         self.log_view.pack(fill="both", expand=True, pady=(4, 0))
         self.log_view.configure(state="disabled")
 
@@ -360,6 +399,7 @@ class RacingGui:
         self.set_route = tk.BooleanVar()
         self.set_blend = tk.StringVar()
         self.set_route_speed = tk.StringVar()
+        self.float_var = tk.BooleanVar(value=bool(self.settings.get("floating_window", False)))
 
         row = 0
         row = self._form_row(form, row, "输入后端", ttk.Combobox(
@@ -382,6 +422,10 @@ class RacingGui:
             text="开启", font=FONT_SMALL))
         row = self._form_row(form, row, "导航线融合权重", ttk.Entry(form, textvariable=self.set_blend, width=18))
         row = self._form_row(form, row, "仅导航线速度 km/h", ttk.Entry(form, textvariable=self.set_route_speed, width=18))
+        row = self._form_row(form, row, "桌面悬浮窗", tk.Checkbutton(
+            form, variable=self.float_var, bg=CARD, activebackground=CARD,
+            text="鼠标靠近展开 · 离开 3 秒吸附屏幕边缘", font=FONT_SMALL,
+            command=self._toggle_floating))
 
         buttons = tk.Frame(left, bg=CARD)
         buttons.pack(fill="x", padx=18, pady=(16, 6))
@@ -459,6 +503,7 @@ class RacingGui:
         self.set_route.set(bool(cfg.route.enabled))
         self.set_blend.set(f"{cfg.route.blend:g}")
         self.set_route_speed.set(f"{cfg.route.only_speed_kmh:g}")
+        self.float_var.set(bool(self.settings.get("floating_window", False)))
 
     def _collect_settings_raw(self) -> dict:
         raw = read_effective(self.app_dir)
@@ -524,6 +569,40 @@ class RacingGui:
             messagebox.showwarning("备份设置", "用户设置文件不存在，暂无内容可备份。")
             return
         self.settings_status.configure(text=f"已备份到 {path}", fg=OK)
+
+    # ---------- floating window ----------
+
+    def _init_floating(self) -> None:
+        if bool(self.settings.get("floating_window", False)):
+            self._enable_floating()
+
+    def _enable_floating(self) -> None:
+        if self.floating is None:
+            try:
+                self.floating = FloatingWindow(self)
+            except Exception as exc:  # pragma: no cover - 依赖桌面环境
+                self.floating = None
+                self._log(f"悬浮窗创建失败：{exc}")
+                return
+        self.floating.show()
+
+    def _disable_floating(self) -> None:
+        if self.floating is not None:
+            self.floating.destroy()
+            self.floating = None
+
+    def _toggle_floating(self) -> None:
+        enabled = bool(self.float_var.get())
+        self.settings["floating_window"] = enabled
+        self._save_settings()
+        if enabled:
+            self._enable_floating()
+        else:
+            self._disable_floating()
+        message = ("悬浮窗已开启：鼠标靠近屏幕边缘的小条即可展开"
+                   if enabled else "悬浮窗已关闭")
+        self.settings_status.configure(text=message, fg=OK)
+        self._log(message)
 
     def _refresh_history(self) -> None:
         for item in self.history_tree.get_children():
@@ -793,6 +872,7 @@ class RacingGui:
             self._set_running(False)
             self._show_telem_warning(False)
             self.header_status.configure(text="未运行", bg="#31465e")
+            self.header_dot.itemconfigure(self.header_dot_item, fill=MUTED)
             self.footer_left.configure(text="输入：--   状态：未运行")
             return
         self._set_running(True)
@@ -801,9 +881,10 @@ class RacingGui:
         self.pause_btn.configure(text="恢复" if paused else "暂停")
         speed = float(data.get("speed_kmh", 0))
         target = float(data.get("target_speed_kmh", 0))
-        self.card_speed.configure(text=f"{speed:.0f}")
+        fps = float(data.get("fps", 0))
+        self.card_speed.configure(text=f"{speed:.0f}", fg=ACCENT)
         self.card_target.configure(text=f"{target:.0f}")
-        self.card_fps.configure(text=f"{float(data.get('fps', 0)):.0f}")
+        self.card_fps.configure(text=f"{fps:.0f}", fg=OK if fps >= 45 else WARN)
         telemetry = bool(data.get("telemetry"))
         race = bool(data.get("race_on"))
         self.card_telemetry.configure(
@@ -812,13 +893,16 @@ class RacingGui:
         )
         road = bool(data.get("road_valid"))
         confidence = float(data.get("road_confidence", 0))
-        self.card_road.configure(text=("正常" if road else "丢失") + f" {confidence:.2f}")
+        self.card_road.configure(text=("正常" if road else "丢失") + f" {confidence:.2f}",
+                                 fg=OK if road else WARN)
         route_ok = bool(data.get("route_valid"))
         route_conf = float(data.get("route_confidence", 0))
         self.card_route.configure(
-            text=("跟随 " if route_ok else "未识别 ") + f"{route_conf:.2f}"
+            text=("跟随 " if route_ok else "未识别 ") + f"{route_conf:.2f}",
+            fg=OK if route_ok else MUTED,
         )
-        self.card_minimap.configure(text="可用" if data.get("minimap_valid") else "未识别")
+        self.card_minimap.configure(text="可用" if data.get("minimap_valid") else "未识别",
+                                    fg=OK if data.get("minimap_valid") else MUTED)
         if data.get("map_available"):
             self.card_map.configure(
                 text=f"{float(data.get('map_progress_m', 0)):.0f}/"
@@ -829,12 +913,16 @@ class RacingGui:
         self._show_telem_warning(self._running and not telemetry and not bool(data.get("dry_run")))
         if paused:
             self.header_status.configure(text="已暂停", bg="#8a5a00")
+            self.header_dot.itemconfigure(self.header_dot_item, fill=WARN)
         elif telemetry and race:
             self.header_status.configure(text="运行中", bg="#126b3d")
+            self.header_dot.itemconfigure(self.header_dot_item, fill=OK)
         elif telemetry:
             self.header_status.configure(text="等待比赛", bg="#31465e")
+            self.header_dot.itemconfigure(self.header_dot_item, fill=ACCENT)
         else:
             self.header_status.configure(text="等待遥测", bg="#31465e")
+            self.header_dot.itemconfigure(self.header_dot_item, fill=WARN)
         backend = str(data.get("input_backend", "unknown"))
         self.backend_label.configure(text=f"当前输入后端：{backend}")
         self.footer_left.configure(
@@ -1219,6 +1307,7 @@ class RacingGui:
                 return
             self._stop()
         self._stop_poller()
+        self._disable_floating()
         self.root.destroy()
 
 

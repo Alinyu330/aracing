@@ -13,3 +13,4 @@ android/src/com/aracing/companion/BuildConfig.java
 debug.log
 .wrangler/
 web/.wrangler/
+.screenshots/

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "Alinyu330/aracing",
-  "updated_at": "2026-11-28",
+  "updated_at": "2026-11-29",
   "install_mode": "portable-side-by-side",
   "install_note": "历史版本以便携包形式安装到 %USERPROFILE%\\.aracing\\versions，不覆盖当前版本；启动前会按该版本配置结构合并当前设置。",
   "versions": [
@@ -115,6 +115,43 @@
           "name": "ARacing-Companion-0.4.0.apk",
           "url": "https://github.com/Alinyu330/aracing/releases/download/v0.4.0/ARacing-Companion-0.4.0.apk",
           "sha256": "2254854317b11f0a5612b17a8ff18583ba01297db0434e6a9fb0dad0d419c234",
+          "size": 37348
+        }
+      }
+    },
+    {
+      "version": "0.5.0",
+      "published_at": "2026-11-28",
+      "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.5.0",
+      "summary": "设置持久化、配置分层、控制台设置页、历史版本旁路安装与回退",
+      "notes": [
+        "用户设置保存到 ~/.aracing/config.yaml，更新/回退不丢失，自动按天备份",
+        "配置分层：新版本字段自动生效，旧版本按目标结构裁剪",
+        "控制台设置页：输入/遥测/速度/导航线参数、恢复默认、立即备份",
+        "历史版本下载、SHA256 校验、旁路安装与启动",
+        "安装包升级自动迁移旧 config.yaml",
+        "修复更新/回退后设置被覆盖、旧版本读取新配置报错"
+      ],
+      "launch_args": ["gui"],
+      "has_gui": true,
+      "config": "configs/v0.5.0.yaml",
+      "assets": {
+        "portable": {
+          "name": "ARacing-0.5.0-win64-portable.zip",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip",
+          "sha256": "cb98a7d8eeab6b2947436bad2bb23ff396218cbba3c6aebaa0528c0d6dc3709d",
+          "size": 92640559
+        },
+        "setup": {
+          "name": "ARacing-0.5.0-win64-setup.exe",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe",
+          "sha256": "8cc9e4f40911f6569f83e13e5d57f7087a51f4f98737ee1b953f72d0c16a0c21",
+          "size": 67266578
+        },
+        "apk": {
+          "name": "ARacing-Companion-0.5.0.apk",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk",
+          "sha256": "195f6fe8ea8e7bea048b709b3d62cd8a3b4be3cb67ffdde96d9125ca79e0f1b4",
           "size": 37348
         }
       }

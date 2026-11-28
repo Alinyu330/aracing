@@ -56,7 +56,7 @@ def load_gui_settings() -> dict:
                 return data
     except Exception:
         pass
-    return {"auto_update": True, "skipped_version": ""}
+    return {"auto_update": True, "skipped_version": "", "floating_window": False}
 
 
 def save_gui_settings(data: dict) -> None:

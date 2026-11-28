@@ -1,0 +1,3 @@
+8cc9e4f40911f6569f83e13e5d57f7087a51f4f98737ee1b953f72d0c16a0c21  ARacing-0.5.0-win64-setup.exe
+cb98a7d8eeab6b2947436bad2bb23ff396218cbba3c6aebaa0528c0d6dc3709d  ARacing-0.5.0-win64-portable.zip
+195f6fe8ea8e7bea048b709b3d62cd8a3b4be3cb67ffdde96d9125ca79e0f1b4  ARacing-Companion-0.5.0.apk

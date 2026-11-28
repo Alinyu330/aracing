@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.5.0",
+    [string]$Version = "0.6.0",
     [string]$Bucket = "aracing-releases",
     [string]$Site = "https://aracing.formatforge.asia",
     [string]$TokenFile = "$env:USERPROFILE\.aracing\upload-token.txt"

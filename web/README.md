@@ -44,7 +44,7 @@ npx wrangler login
 npx wrangler secret put UPLOAD_TOKEN --config web\wrangler.jsonc
 
 # 每次发版
-powershell -ExecutionPolicy Bypass -File web\deploy.ps1 -Version 0.5.0
+powershell -ExecutionPolicy Bypass -File web\deploy.ps1 -Version 0.6.0
 ```
 
 脚本会：

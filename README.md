@@ -2,7 +2,7 @@
 
 > 赛车游戏视觉自动驾驶 · 实时识别赛道与蓝色导航线、弯前制动、完成比赛
 
-**版本：v0.5.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
+**版本：v0.6.0** · **平台：Windows 10/11 x64** · **仓库：https://github.com/Alinyu330/aracing**
 
 **官网：https://aracing.formatforge.asia**（Cloudflare R2 直连下载，国内可访问）
 
@@ -20,10 +20,10 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 | 平台 | 文件 | GitHub | 国内加速（gh-proxy） |
 |---|---|---|---|
-| Windows 安装包 | `ARacing-0.5.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-setup.exe) |
-| Windows 便携版 | `ARacing-0.5.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-0.5.0-win64-portable.zip) |
-| Android 伴侣 App | `ARacing-Companion-0.5.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/ARacing-Companion-0.5.0.apk) |
-| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.5.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.5.0/SHA256SUMS.txt) |
+| Windows 安装包 | `ARacing-0.6.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-setup.exe) |
+| Windows 便携版 | `ARacing-0.6.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-0.6.0-win64-portable.zip) |
+| Android 伴侣 App | `ARacing-Companion-0.6.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-Companion-0.6.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-Companion-0.6.0.apk) |
+| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.6.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.6.0/SHA256SUMS.txt) |
 
 **官网直连（推荐）**：打开 **https://aracing.formatforge.asia/#download**，
 安装包由 Cloudflare R2 提供，支持断点续传与浏览器长缓存，国内可直接访问。
@@ -37,15 +37,20 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 **Android 端说明**
 
-`ARacing-Companion-0.5.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
+`ARacing-Companion-0.6.0.apk` 是只读状态面板：手机与 PC 连同一 Wi-Fi 后，可以查看
 速度、目标速度、FPS、路面状态、地图进度和弯前限速。它**不包含安卓端自动驾驶**。
 安卓端若要直接控制游戏，需要全新的 MediaProjection + Accessibility 架构，
 且很可能被 QQ飞车等游戏的反作弊限制，本版本不做承诺。
 
 ---
 
-## v0.5.0 功能
+## v0.6.0 功能
 
+- **桌面悬浮窗**：屏幕边缘小条，鼠标靠近自动展开为监控面板；内置自动驾驶开始/停止、
+  暂停/恢复，实时显示速度、目标速度、FPS、导航线与遥测；鼠标离开 3 秒后收起并吸附到
+  最近的屏幕边缘，可拖动改变位置。设置页开关默认关闭。
+- **控制台界面优化**：卡片强调色条与单位标签、顶部状态圆点、按状态变色、按钮分组配色、
+  选项栏卡片化与日志区重排。
 - **设置持久化**：用户设置保存在 `%USERPROFILE%\.aracing\config.yaml`，更新、回退、
   卸载重装都不会删除；启动时按天备份，设置页保存时再备份一次。
 - **配置分层**：`config.default.yaml` 是当前版本基线，用户设置是覆盖层；新版本新增
@@ -81,7 +86,7 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 
 ## 快速开始（安装包）
 
-1. 下载并运行 `ARacing-0.5.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
+1. 下载并运行 `ARacing-0.6.0-win64-setup.exe`，默认安装到当前用户目录，无需管理员权限。
 2. 建议先运行开始菜单里的 **ARacing 设备自检**，确认抓屏、遥测端口和手柄。
 3. 虚拟手柄（Xbox 360 / DualShock 4）需要 [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases)；
    没有驱动时可在 `config.yaml` 中把 `input.backend` 改为 `keyboard`，或保持
@@ -107,7 +112,10 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、识
 - 仪表盘：速度 / 目标速度 / FPS / 遥测 / 路面 / 导航线 / 小地图 / 地图，以及启动、
   暂停、重新采样、停止按钮。启动时会把 FH5 窗口自动切到前台。
 - 设备与输入：物理手柄/方向盘枚举、轴数据、键盘映射、按键测试、虚拟手柄测试。
-- 设置：常用驾驶/输入/遥测/导航线参数、设置备份、历史版本安装与启动。
+- 设置：常用驾驶/输入/遥测/导航线参数、桌面悬浮窗开关、设置备份、历史版本安装与启动。
+- 桌面悬浮窗（默认关闭）：在“设置”页开启后，屏幕边缘出现小条；鼠标靠近自动展开，
+  显示自动驾驶开关、速度/目标速度、FPS、导航线与遥测状态；鼠标离开 3 秒后收起并吸附到
+  最近的屏幕边缘，也可以拖动标题栏改变位置。
 - 更新：检查新版本、查看发布说明、打开下载页或国内镜像。
 - 关于：热键、数据目录、免责声明。
 - 勾选“仅记录（dry-run）”时只写日志和显示建议，不发送输入，适合采集参考圈。
@@ -323,7 +331,7 @@ GitHub API 或加速域名在当前网络不可达。可稍后重试，或手动
 需要时降低 `route.blend` 或 `route.route_gain`，或点击“重新采样路面”。
 
 **更新/回退后设置丢失**
-v0.5.0 起请使用“设置”页保存，设置会写入 `%USERPROFILE%\.aracing\config.yaml`；
+v0.6.0 起请使用“设置”页保存，设置会写入 `%USERPROFILE%\.aracing\config.yaml`；
 更新/回退不会删除。若仍丢失，检查该文件是否存在，以及
 `%USERPROFILE%\.aracing\backups\` 中最新的备份。安装旧版本前，应用会把当前设置
 合并成该版本兼容的配置。
@@ -353,6 +361,15 @@ v0.5.0 起请使用“设置”页保存，设置会写入 `%USERPROFILE%\.araci
 ---
 
 ## 版本信息
+
+### v0.6.0
+
+- 桌面悬浮窗：屏幕边缘小条，鼠标靠近展开，离开 3 秒吸附最近屏幕边缘
+- 悬浮窗内置自动驾驶开始/停止、暂停/恢复，以及速度、目标速度、FPS、导航线、遥测监控
+- 设置页新增“桌面悬浮窗”开关，默认关闭，开启后立即生效
+- 控制台界面优化：卡片强调色条与单位、状态圆点、按状态变色、按钮分组配色
+- 继承 v0.5.0 的设置持久化、配置分层与历史版本回退
+- 70 个单元/集成测试与合成路况闭环自检
 
 ### v0.5.0
 
@@ -408,6 +425,7 @@ aracing/
   history.py        历史版本下载、校验与旁路安装
   input/            虚拟手柄 / 键盘 / mock
   gui.py            可视化控制台
+  floating.py       桌面悬浮窗（悬停展开、边缘吸附）
   devices.py        物理手柄/方向盘枚举
   updater.py        更新检查
   status_server.py  只读状态 + 本机控制
@@ -429,7 +447,7 @@ Copy-Item config.yaml,config.default.yaml,README.md -Destination dist\ARacing -F
 Copy-Item packaging\start_autodrive.cmd,packaging\device_check.cmd -Destination dist\ARacing -Force
 Copy-Item history -Destination dist\ARacing -Recurse -Force
 # 需要 Android SDK build-tools 34 与 platform 35：
-powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing -Version 0.5.0
+powershell -ExecutionPolicy Bypass -File android\build_apk.ps1 -RepoSlug Alinyu330/aracing -Version 0.6.0
 ISCC.exe packaging\aracing.iss
 ```
 
