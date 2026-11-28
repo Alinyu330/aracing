@@ -56,6 +56,7 @@ WARN = "#d97706"
 FONT = ("Microsoft YaHei UI", 10)
 FONT_SMALL = ("Microsoft YaHei UI", 9)
 FONT_MONO = ("Consolas", 9)
+SITE_URL = "https://aracing.formatforge.asia"
 CARD_LINE = "#dbe3ec"
 CARD_UNITS = {
     "speed": "km/h",
@@ -767,10 +768,10 @@ class RacingGui:
         row = tk.Frame(card, bg=CARD)
         row.pack(fill="x", padx=22)
         ttk.Button(row, text="立即检查", command=lambda: self._check_updates(auto=False)).pack(side="left")
-        self.download_btn = ttk.Button(row, text="打开下载页", state="disabled",
+        self.download_btn = ttk.Button(row, text="官网下载", state="disabled",
                                        command=self._open_release)
         self.download_btn.pack(side="left", padx=8)
-        self.mirror_btn = ttk.Button(row, text="国内镜像", state="disabled",
+        self.mirror_btn = ttk.Button(row, text="GitHub 镜像", state="disabled",
                                      command=self._open_mirror)
         self.mirror_btn.pack(side="left")
         tk.Label(card, text="发布说明", bg=CARD, fg=TEXT, font=(FONT[0], 10, "bold")).pack(anchor="w", padx=22, pady=(18, 4))
@@ -778,7 +779,7 @@ class RacingGui:
                                      relief="flat", wrap="word")
         self.release_notes.pack(fill="both", expand=True, padx=22, pady=(0, 18))
         self.release_notes.configure(state="disabled")
-        tk.Label(card, text="更新不会自动安装：只有你点击下载页/镜像后才会离开软件。",
+        tk.Label(card, text="更新不会自动安装：点击“官网下载”会打开国内可访问的安装包链接。",
                  bg=CARD, fg=MUTED, font=FONT_SMALL).pack(anchor="w", padx=22, pady=(0, 16))
 
     def _build_about(self) -> None:
@@ -1191,10 +1192,13 @@ class RacingGui:
     def _on_update_error(self, message: str, auto: bool) -> None:
         self.update_btn.configure(state="normal")
         self.update_status_label.configure(
-            text="检查更新失败：网络受限或 GitHub 不可达。可手动打开 Releases。", fg=WARN
+            text=f"检查更新失败：网络受限。可打开官网 {SITE_URL}/#download 手动更新。", fg=WARN
         )
         if not auto:
-            messagebox.showwarning("检查更新失败", message + "\n\n可手动打开 GitHub Releases 下载。")
+            messagebox.showwarning(
+                "检查更新失败",
+                message + f"\n\n可打开官网下载页手动更新：\n{SITE_URL}/#download",
+            )
 
     def _show_update_tab(self) -> None:
         self.notebook.select(self.update_page)
@@ -1204,17 +1208,19 @@ class RacingGui:
 
     def _open_release(self) -> None:
         info = self.update_info
-        url = info.release_url if info and info.release_url else f"https://github.com/Alinyu330/aracing/releases"
-        webbrowser.open(url)
+        url = ""
+        if info is not None:
+            url = info.download_url or info.release_url
+        webbrowser.open(url or f"{SITE_URL}/#download")
 
     def _open_mirror(self) -> None:
         info = self.update_info
         if info and info.mirror_url:
             webbrowser.open(info.mirror_url)
         elif info and info.download_url:
-            webbrowser.open("https://gh-proxy.com/" + info.download_url)
+            webbrowser.open(info.download_url)
         else:
-            webbrowser.open("https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases")
+            webbrowser.open(f"{SITE_URL}/#download")
 
     # ---------- devices ----------
 

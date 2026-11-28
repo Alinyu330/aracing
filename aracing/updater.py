@@ -8,10 +8,12 @@ import urllib.request
 from dataclasses import dataclass
 
 REPO_SLUG = "Alinyu330/aracing"
+_SITE = "https://aracing.formatforge.asia"
 _MIRROR = "https://gh-proxy.com/"
 _USER_AGENT = "ARacing-Updater/1.0"
 
 _STATIC_SOURCES = (
+    f"{_SITE}/update.json",
     f"https://raw.githubusercontent.com/{REPO_SLUG}/main/update.json",
     f"{_MIRROR}https://raw.githubusercontent.com/{REPO_SLUG}/main/update.json",
     f"https://ghproxy.net/https://raw.githubusercontent.com/{REPO_SLUG}/main/update.json",
@@ -66,6 +68,10 @@ def _parse_static(data: dict) -> UpdateInfo | None:
         return None
     download_url = str(data.get("download_url", "")).strip()
     mirror_url = str(data.get("mirror_url", "")).strip()
+    if release_url.startswith("/"):
+        release_url = _SITE + release_url
+    if download_url.startswith("/"):
+        download_url = _SITE + download_url
     if download_url and not mirror_url:
         mirror_url = _MIRROR + download_url
     return UpdateInfo(
