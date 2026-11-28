@@ -233,25 +233,27 @@ class RouteConfig:
     """蓝色导航线（地面路线 + 小地图）识别与跟随参数。"""
 
     enabled: bool = True
+    # 只有检测到导航线（地面或小地图）才接管控制；未选点时保持空挡
+    require_route: bool = True
     # OpenCV HSV 阈值：H 0~179，S/V 0~255
-    blue_h_min: int = 85
-    blue_h_max: int = 135
-    blue_s_min: int = 80
-    blue_v_min: int = 100
+    blue_h_min: int = 80
+    blue_h_max: int = 140
+    blue_s_min: int = 100
+    blue_v_min: int = 120
     # 地面导航线搜索区域 [x0, y0, x1, y1]，相对抓屏画面比例
-    ground_crop: tuple[float, float, float, float] = (0.03, 0.01, 0.97, 0.58)
+    ground_crop: tuple[float, float, float, float] = (0.02, 0.0, 0.98, 0.70)
     # 小地图区域 [x0, y0, x1, y1]，相对抓屏画面比例
-    minimap_crop: tuple[float, float, float, float] = (0.0, 0.58, 0.24, 1.0)
-    minimap_s_min: int = 55
-    minimap_v_min: int = 85
+    minimap_crop: tuple[float, float, float, float] = (0.0, 0.58, 0.25, 1.0)
+    minimap_s_min: int = 45
+    minimap_v_min: int = 70
     minimap_enabled: bool = True
     # 最少蓝色像素数，过少视为没有导航线
-    min_pixels: int = 120
-    minimap_min_pixels: int = 40
+    min_pixels: int = 80
+    minimap_min_pixels: int = 30
     # 低于该置信度不参与跟随
-    min_confidence: float = 0.22
+    min_confidence: float = 0.15
     # 路面与导航线同时有效时的融合权重（0~1，越大越偏向导航线）
-    blend: float = 0.85
+    blend: float = 0.95
     # 只看到导航线、看不到路面时的目标速度
     only_speed_kmh: float = 60.0
     # 只跟随导航线时的转向增益倍数（路线在远处，需要略强于路面跟随）
@@ -295,19 +297,20 @@ class RouteConfig:
         data = data or {}
         return cls(
             enabled=_bool(data, "enabled", True, "route"),
-            blue_h_min=_int(data, "blue_h_min", 85, "route"),
-            blue_h_max=_int(data, "blue_h_max", 135, "route"),
-            blue_s_min=_int(data, "blue_s_min", 80, "route"),
-            blue_v_min=_int(data, "blue_v_min", 100, "route"),
-            ground_crop=_ratios(data, "ground_crop", (0.03, 0.01, 0.97, 0.58), "route"),
-            minimap_crop=_ratios(data, "minimap_crop", (0.0, 0.58, 0.24, 1.0), "route"),
-            minimap_s_min=_int(data, "minimap_s_min", 55, "route"),
-            minimap_v_min=_int(data, "minimap_v_min", 85, "route"),
+            require_route=_bool(data, "require_route", True, "route"),
+            blue_h_min=_int(data, "blue_h_min", 80, "route"),
+            blue_h_max=_int(data, "blue_h_max", 140, "route"),
+            blue_s_min=_int(data, "blue_s_min", 100, "route"),
+            blue_v_min=_int(data, "blue_v_min", 120, "route"),
+            ground_crop=_ratios(data, "ground_crop", (0.02, 0.0, 0.98, 0.70), "route"),
+            minimap_crop=_ratios(data, "minimap_crop", (0.0, 0.58, 0.25, 1.0), "route"),
+            minimap_s_min=_int(data, "minimap_s_min", 45, "route"),
+            minimap_v_min=_int(data, "minimap_v_min", 70, "route"),
             minimap_enabled=_bool(data, "minimap_enabled", True, "route"),
-            min_pixels=_int(data, "min_pixels", 120, "route"),
-            minimap_min_pixels=_int(data, "minimap_min_pixels", 40, "route"),
-            min_confidence=_num(data, "min_confidence", 0.22, "route"),
-            blend=_num(data, "blend", 0.85, "route"),
+            min_pixels=_int(data, "min_pixels", 80, "route"),
+            minimap_min_pixels=_int(data, "minimap_min_pixels", 30, "route"),
+            min_confidence=_num(data, "min_confidence", 0.15, "route"),
+            blend=_num(data, "blend", 0.95, "route"),
             only_speed_kmh=_num(data, "only_speed_kmh", 60.0, "route"),
             route_gain=_num(data, "route_gain", 1.15, "route"),
             minimap_speed_kmh=_num(data, "minimap_speed_kmh", 30.0, "route"),

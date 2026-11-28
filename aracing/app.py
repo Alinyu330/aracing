@@ -355,6 +355,56 @@ class RacingApp:
                 except Exception as exc:
                     log.debug("小地图裁剪失败: %s", exc)
                     minimap = None
+            route_ok = (
+                cfg.route.enabled
+                and route is not None
+                and route.valid
+                and route.confidence >= cfg.route.min_confidence
+            )
+            minimap_ok = (
+                cfg.route.enabled
+                and cfg.route.minimap_enabled
+                and minimap is not None
+                and minimap.valid
+                and minimap.confidence >= cfg.route.min_confidence
+            )
+            if cfg.route.enabled and cfg.route.require_route and not (route_ok or minimap_ok):
+                # 没有导航线（通常是没有在地图上设置目的地）：保持空挡，不抢占驾驶
+                if not inputs_idle:
+                    inp.neutral()
+                    inputs_idle = True
+                    log.info("未检测到导航线，暂不接管；请在地图上设置目的地")
+                status_state.update(
+                    frame=frames,
+                    fps=round(frames / max(active_time, 1e-6), 1),
+                    paused=False,
+                    focused=True,
+                    race_on=(telemetry.is_race_on if telemetry is not None else False),
+                    telemetry=telemetry is not None,
+                    speed_kmh=telemetry.speed_kmh if telemetry is not None else 0.0,
+                    target_speed_kmh=0.0,
+                    steer=0.0,
+                    throttle=0.0,
+                    brake=0.0,
+                    road_valid=road.valid,
+                    road_confidence=road.confidence,
+                    route_valid=False,
+                    route_confidence=(route.confidence if route is not None else 0.0),
+                    route_offset=(route.offset if route is not None else 0.0),
+                    minimap_valid=minimap_ok,
+                    mode="waiting_route",
+                    map_available=False,
+                    memory_valid=(memory_state.valid if memory_state is not None else False),
+                    memory_speed_kmh=(
+                        memory_state.speed_mps * 3.6 if memory_state is not None else 0.0
+                    ),
+                    memory_message=(memory_state.message if memory_state is not None else "未启用"),
+                    accel_mps2=(telemetry.accel_mps2 if telemetry is not None else 0.0),
+                    lateral_g=(telemetry.lateral_g if telemetry is not None else 0.0),
+                    slip_angle_deg=(telemetry.slip_angle_deg if telemetry is not None else 0.0),
+                )
+                time.sleep(0.03)
+                continue
             command = driver.update(road, telemetry, dt, route, minimap)
             inp.apply(command.steer, command.throttle, command.brake)
             inputs_idle = False

@@ -43,24 +43,26 @@ perception:
 route:
   # 蓝色导航线跟随（FH5 设置目的地后，路面上的蓝色箭头/路线 + 左下角小地图）
   enabled: true
+  # 只有检测到导航线才接管控制；未在地图选点时保持空挡，不抢占驾驶
+  require_route: true
   # OpenCV HSV 阈值：H 0~179，S/V 0~255；识别偏青/偏蓝的导航线
-  blue_h_min: 85
-  blue_h_max: 135
-  blue_s_min: 80
-  blue_v_min: 100
+  blue_h_min: 80
+  blue_h_max: 140
+  blue_s_min: 100
+  blue_v_min: 120
   # 地面导航线搜索区域 [x0, y0, x1, y1]，相对抓屏画面比例（左上角为原点）
-  ground_crop: [0.03, 0.01, 0.97, 0.58]
+  ground_crop: [0.02, 0.0, 0.98, 0.70]
   # 小地图区域，仅在路面和地面导航线都丢失时作为弱方向提示
-  minimap_crop: [0.0, 0.58, 0.24, 1.0]
-  minimap_s_min: 55
-  minimap_v_min: 85
+  minimap_crop: [0.0, 0.58, 0.25, 1.0]
+  minimap_s_min: 45
+  minimap_v_min: 70
   minimap_enabled: true
   # 至少检测到多少蓝色像素才认为有导航线
-  min_pixels: 120
-  minimap_min_pixels: 40
-  min_confidence: 0.22
+  min_pixels: 80
+  minimap_min_pixels: 30
+  min_confidence: 0.15
   # 路面与导航线同时有效时的融合权重（0~1，越大越偏向导航线）
-  blend: 0.85
+  blend: 0.95
   # 只看得到导航线、看不到路面时的速度（不会刹停）
   only_speed_kmh: 60
   # 只跟随导航线时的转向增益倍数
@@ -90,6 +92,16 @@ control:
   speed_deadband_kmh: 6
   low_confidence: 0.35
   low_confidence_speed_kmh: 70
+  # 加速度前馈：按当前加速度预测未来速度，提前收油/补油（秒）
+  accel_feedforward_s: 0.30
+  # 侧滑补偿：按速度方向与车头夹角反打方向，抑制漂移；需实机校准符号，0 表示关闭
+  slip_compensation: 0
+  max_slip_compensation: 0.35
+  # 横向 G 限速：超过该横向加速度的弯道会继续降速
+  max_lateral_g: 1.35
+  # 转速保护：接近红线时收油
+  rpm_limit: 7800
+  rpm_throttle_cut: 0.75
 
 telemetry:
   enabled: true
@@ -143,3 +155,17 @@ safety:
   focus_window: Forza Horizon 5
   max_runtime_s: 0
   capture_retries: 5
+
+memory:
+  # 实验性：从游戏进程内存读取车辆数据。
+  # 开启后按 Data Out 速度动态扫描进程内存，自动定位速度字段，并与遥测融合。
+  # 在线模式使用内存读取可能触发反作弊，风险由使用者承担。
+  enabled: false
+  process_names: [ForzaHorizon5.exe, ForzaHorizon4.exe]
+  scan_enabled: true
+  # 每次扫描的内存块大小（MB），越小越不容易卡顿
+  scan_chunk_mb: 32
+  max_candidates: 8
+  read_interval_s: 0.08
+  # 速度匹配容差（m/s）
+  speed_tolerance: 0.15

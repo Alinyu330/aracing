@@ -13,8 +13,9 @@ import numpy as np
 
 from ..config import RouteConfig
 
-# 车身可能本身就是蓝色，排除画面下方中央区域，避免把车漆当成导航线
-_CAR_EXCLUDE = (0.30, 0.34, 0.70, 1.00)
+# 车身可能本身就是蓝色，排除车尾附近区域，避免把车漆当成导航线；
+# 范围不能太大，否则会把车前方近处的导航箭头一起排除
+_CAR_EXCLUDE = (0.38, 0.55, 0.62, 1.00)
 _BAND_MIN_U = 0.06
 _BAND_MAX_U = 0.96
 _BAND_COUNT = 24

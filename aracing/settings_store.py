@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from .config import Config, read_effective_raw, read_yaml_mapping
+from .config import Config, RouteConfig, read_effective_raw, read_yaml_mapping
 
 USER_DIR = Path.home() / ".aracing"
 USER_CONFIG = USER_DIR / "config.yaml"
@@ -29,6 +29,22 @@ _SETTINGS_HEADER = (
     "# 完整字段说明见安装目录的 config.default.yaml 或 README。\n"
     "# 更新/回退版本时本文件不会被覆盖；启动时自动备份到 ~/.aracing/backups。\n\n"
 )
+# v0.7.0 随安装包分发的导航线参数。整组保持原值时（用户没有改过），
+# 升级到 v0.8.0 自动换成新的识别参数，否则旧值会覆盖默认值、继续漏检导航线。
+_LEGACY_ROUTE_DEFAULTS = {
+    "blue_h_min": 85,
+    "blue_h_max": 135,
+    "blue_s_min": 80,
+    "blue_v_min": 100,
+    "ground_crop": [0.03, 0.01, 0.97, 0.58],
+    "minimap_crop": [0.0, 0.58, 0.24, 1.0],
+    "minimap_s_min": 55,
+    "minimap_v_min": 85,
+    "min_pixels": 120,
+    "minimap_min_pixels": 40,
+    "min_confidence": 0.22,
+    "blend": 0.85,
+}
 
 
 def ensure_user_dir() -> None:
@@ -98,8 +114,41 @@ def prepare_config(app_dir: str | Path) -> tuple[Path, Path]:
             pass
 
     if USER_CONFIG.exists():
+        _migrate_user_config(USER_CONFIG)
         _daily_backup(USER_CONFIG)
     return default_path, USER_CONFIG
+
+
+def _migrate_route_defaults(raw: dict) -> bool:
+    """把未被用户修改的 v0.7.0 导航线参数升级为当前默认值。"""
+    route = raw.get("route")
+    if not isinstance(route, dict):
+        return False
+    if any(route.get(key) != value for key, value in _LEGACY_ROUTE_DEFAULTS.items()):
+        return False
+    defaults = RouteConfig()
+    changed = False
+    for key in _LEGACY_ROUTE_DEFAULTS:
+        value = getattr(defaults, key)
+        if isinstance(value, tuple):
+            value = list(value)
+        if route.get(key) != value:
+            route[key] = value
+            changed = True
+    return changed
+
+
+def _migrate_user_config(path: Path) -> None:
+    try:
+        raw = read_yaml_mapping(path)
+    except Exception:
+        return
+    if not _migrate_route_defaults(raw):
+        return
+    try:
+        _write_yaml(path, raw)
+    except OSError:
+        pass
 
 
 def load_effective_config(app_dir: str | Path) -> tuple[Config, Path, Path]:

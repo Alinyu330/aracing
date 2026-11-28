@@ -1,8 +1,10 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "release_url": "https://aracing.formatforge.asia/#download",
   "download_url": "/download/setup",
-  "mirror_url": "https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-0.7.0-win64-setup.exe",
-  "notes": "全新控制台视觉；桌面悬浮窗：自动驾驶开关 + 速度/目标速度/FPS/导航线/遥测监控，鼠标靠近展开，离开 3 秒吸附最近屏幕边缘，默认关闭。",
+  "mirror_url": "https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.8.0/ARacing-0.8.0-win64-setup.exe",
+  "sha256": "12f2a14c1068eea1967bcd8518f54a5f3108bbf64e3a8e6b5ab307ba9e750d42",
+  "size": 67307751,
+  "notes": "软件内更新、导航线优先接管与界面修复。",
   "published_at": "2026-11-29"
 }

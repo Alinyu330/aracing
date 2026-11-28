@@ -31,6 +31,7 @@ from .floating import FloatingWindow
 from .input import create_input
 from .settings_store import (
     BACKUP_DIR,
+    DOWNLOADS_DIR,
     USER_CONFIG,
     VERSIONS_DIR,
     backup_file,
@@ -42,7 +43,7 @@ from .settings_store import (
     save_gui_settings,
     save_user_config,
 )
-from .updater import UpdateError, UpdateInfo, check_for_update
+from .updater import UpdateError, UpdateInfo, check_for_update, download_update
 
 BG = "#eef2f7"
 CARD = "#ffffff"
@@ -128,8 +129,13 @@ class RacingGui:
         self.floating: FloatingWindow | None = None
 
         self.root.title(f"ARacing 控制台  v{__version__}")
-        self.root.geometry("1140x760")
-        self.root.minsize(980, 680)
+        width, height = 1280, 860
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        pos_x = max(0, (screen_w - width) // 2)
+        pos_y = max(0, (screen_h - height) // 2)
+        self.root.geometry(f"{width}x{height}+{pos_x}+{pos_y}")
+        self.root.minsize(1120, 740)
         self.root.configure(bg=BG)
         self._build_style()
         self._build_ui()
@@ -375,17 +381,17 @@ class RacingGui:
     def _build_settings(self) -> None:
         wrapper = tk.Frame(self.settings_page, bg=BG)
         wrapper.pack(fill="both", expand=True, padx=8, pady=8)
-        wrapper.columnconfigure(0, weight=2)
-        wrapper.columnconfigure(1, weight=3)
+        wrapper.columnconfigure(0, weight=5)
+        wrapper.columnconfigure(1, weight=6)
         wrapper.rowconfigure(0, weight=1)
 
         left = tk.Frame(wrapper, bg=CARD)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         tk.Label(left, text="驾驶与输入设置", bg=CARD, fg=TEXT,
                  font=(FONT[0], 12, "bold")).pack(anchor="w", padx=18, pady=(16, 2))
-        tk.Label(left, text="保存后写入用户设置，更新/回退版本都不会丢失；重新开始自动驾驶后生效。",
-                 bg=CARD, fg=MUTED, font=FONT_SMALL, wraplength=390, justify="left").pack(
-            anchor="w", padx=18, pady=(0, 10))
+        tk.Label(left, text="保存后写入用户设置，重新开始自动驾驶后生效。",
+                 bg=CARD, fg=MUTED, font=FONT_SMALL, wraplength=430, justify="left").pack(
+            anchor="w", padx=18, pady=(0, 8))
 
         form = tk.Frame(left, bg=CARD)
         form.pack(fill="x", padx=18)
@@ -427,18 +433,21 @@ class RacingGui:
         row = self._form_row(form, row, "仅导航线速度 km/h", ttk.Entry(form, textvariable=self.set_route_speed, width=18))
         row = self._form_row(form, row, "桌面悬浮窗", tk.Checkbutton(
             form, variable=self.float_var, bg=CARD, activebackground=CARD,
-            text="鼠标靠近展开 · 离开 3 秒吸附屏幕边缘", font=FONT_SMALL,
+            text="靠近展开，离开 3 秒吸附", font=FONT_SMALL,
             command=self._toggle_floating))
         row = self._form_row(form, row, "内存读取（实验性）", tk.Checkbutton(
             form, variable=self.set_memory, bg=CARD, activebackground=CARD,
-            text="自动定位游戏速度 · 在线使用有风险", font=FONT_SMALL))
+            text="自动定位速度（在线有风险）", font=FONT_SMALL))
 
         buttons = tk.Frame(left, bg=CARD)
-        buttons.pack(fill="x", padx=18, pady=(16, 6))
+        buttons.pack(fill="x", padx=18, pady=(10, 6))
+        buttons.columnconfigure(0, weight=1)
+        buttons.columnconfigure(1, weight=1)
         ttk.Button(buttons, text="保存设置", style="Accent.TButton",
-                   command=self._save_settings_from_form).pack(side="left")
-        ttk.Button(buttons, text="恢复默认", command=self._restore_defaults).pack(side="left", padx=8)
-        ttk.Button(buttons, text="打开用户配置", command=lambda: self._open_path(USER_CONFIG)).pack(side="left")
+                   command=self._save_settings_from_form).grid(
+            row=0, column=0, sticky="ew", padx=(0, 4))
+        ttk.Button(buttons, text="恢复默认", command=self._restore_defaults).grid(
+            row=0, column=1, sticky="ew", padx=(4, 0))
 
         self.settings_status = tk.Label(left, text="", bg=CARD, fg=MUTED, font=FONT_SMALL,
                                         wraplength=390, justify="left")
@@ -460,29 +469,40 @@ class RacingGui:
         backup_row.pack(fill="x", padx=18, pady=(8, 10))
         ttk.Button(backup_row, text="立即备份设置", command=self._backup_now).pack(side="left")
         ttk.Button(backup_row, text="打开备份目录", command=lambda: self._open_path(BACKUP_DIR)).pack(side="left", padx=8)
+        ttk.Button(backup_row, text="打开用户配置", command=lambda: self._open_path(USER_CONFIG)).pack(side="left")
 
         tk.Label(right, text="历史版本（旁路安装，不覆盖当前版本；自动带入兼容设置）",
                  bg=CARD, fg=TEXT, font=(FONT[0], 10, "bold")).pack(anchor="w", padx=18, pady=(4, 4))
         columns = ("version", "date", "status", "summary")
         self.history_tree = ttk.Treeview(right, columns=columns, show="headings", height=7)
         for column, title, width in (
-            ("version", "版本", 64), ("date", "日期", 88),
-            ("status", "状态", 76), ("summary", "说明", 330),
+            ("version", "版本", 64), ("date", "日期", 110),
+            ("status", "状态", 64), ("summary", "说明", 300),
         ):
             self.history_tree.heading(column, text=title)
-            self.history_tree.column(column, width=width, anchor="w")
+            self.history_tree.column(column, width=width, anchor="w",
+                                     stretch=(column == "summary"))
         self.history_tree.pack(fill="both", expand=True, padx=18, pady=(0, 6))
         self.history_tree.bind("<<TreeviewSelect>>", self._on_history_select)
 
         history_buttons = tk.Frame(right, bg=CARD)
         history_buttons.pack(fill="x", padx=18, pady=(0, 4))
-        ttk.Button(history_buttons, text="刷新列表", command=self._refresh_history).pack(side="left")
-        ttk.Button(history_buttons, text="安装并启动", command=lambda: self._install_history(True)).pack(
-            side="left", padx=8)
-        ttk.Button(history_buttons, text="仅安装", command=lambda: self._install_history(False)).pack(side="left")
-        ttk.Button(history_buttons, text="启动已安装", command=self._launch_history).pack(side="left", padx=8)
-        ttk.Button(history_buttons, text="删除", command=self._remove_history).pack(side="left")
-        ttk.Button(history_buttons, text="打开 Releases", command=self._open_history_releases).pack(side="right")
+        for column in range(3):
+            history_buttons.columnconfigure(column, weight=1)
+        actions = (
+            ("刷新列表", self._refresh_history),
+            ("安装并启动", lambda: self._install_history(True)),
+            ("仅安装", lambda: self._install_history(False)),
+            ("启动已安装", self._launch_history),
+            ("删除", self._remove_history),
+            ("打开 Releases", self._open_history_releases),
+        )
+        for index, (text, command) in enumerate(actions):
+            ttk.Button(history_buttons, text=text, command=command).grid(
+                row=index // 3, column=index % 3, sticky="ew",
+                padx=(0 if index % 3 == 0 else 4, 0),
+                pady=(0 if index < 3 else 6, 0),
+            )
 
         self.history_status = tk.Label(right, text="正在读取历史版本清单 ...", bg=CARD, fg=MUTED,
                                        font=FONT_SMALL, wraplength=560, justify="left")
@@ -493,8 +513,8 @@ class RacingGui:
 
     def _form_row(self, parent: tk.Frame, row: int, label: str, widget: tk.Widget) -> int:
         tk.Label(parent, text=label, bg=CARD, fg=TEXT, font=FONT_SMALL).grid(
-            row=row, column=0, sticky="w", pady=4, padx=(0, 14))
-        widget.grid(row=row, column=1, sticky="w", pady=4)
+            row=row, column=0, sticky="w", pady=2, padx=(0, 14))
+        widget.grid(row=row, column=1, sticky="w", pady=2)
         return row + 1
 
     def _load_settings_form(self) -> None:
@@ -776,6 +796,9 @@ class RacingGui:
         row = tk.Frame(card, bg=CARD)
         row.pack(fill="x", padx=22)
         ttk.Button(row, text="立即检查", command=lambda: self._check_updates(auto=False)).pack(side="left")
+        self.install_btn = ttk.Button(row, text="下载并安装", state="disabled",
+                                      command=self._download_and_install)
+        self.install_btn.pack(side="left", padx=8)
         self.download_btn = ttk.Button(row, text="官网下载", state="disabled",
                                        command=self._open_release)
         self.download_btn.pack(side="left", padx=8)
@@ -787,7 +810,7 @@ class RacingGui:
                                      relief="flat", wrap="word")
         self.release_notes.pack(fill="both", expand=True, padx=22, pady=(0, 18))
         self.release_notes.configure(state="disabled")
-        tk.Label(card, text="更新不会自动安装：点击“官网下载”会打开国内可访问的安装包链接。",
+        tk.Label(card, text="“下载并安装”会在软件内下载、校验 SHA256 并启动安装程序；也可用官网下载手动更新。",
                  bg=CARD, fg=MUTED, font=FONT_SMALL).pack(anchor="w", padx=22, pady=(0, 16))
 
     def _build_about(self) -> None:
@@ -868,6 +891,13 @@ class RacingGui:
                     self._on_history_done(payload, extra)
                 elif kind == "history_error":
                     self._on_history_error(str(payload), extra)
+                elif kind == "install_progress":
+                    done, total = payload
+                    self._on_install_progress(int(done), int(total))
+                elif kind == "install_ready":
+                    self._on_install_ready(str(payload), extra)
+                elif kind == "install_error":
+                    self._on_install_error(str(payload))
                 elif kind == "refreshed":
                     pass
         except queue.Empty:
@@ -1169,6 +1199,7 @@ class RacingGui:
         self.update_status_label.configure(text="正在检查更新 ...", fg=TEXT)
         self.download_btn.configure(state="disabled")
         self.mirror_btn.configure(state="disabled")
+        self.install_btn.configure(state="disabled")
 
         def worker() -> None:
             try:
@@ -1202,6 +1233,7 @@ class RacingGui:
         self.release_notes.configure(state="disabled")
         self.download_btn.configure(state="normal" if info.release_url else "disabled")
         self.mirror_btn.configure(state="normal" if (info.mirror_url or info.release_url) else "disabled")
+        self.install_btn.configure(state="normal" if info.download_url else "disabled")
         if auto:
             skipped = str(self.settings.get("skipped_version", ""))
             if skipped != info.version:
@@ -1245,6 +1277,66 @@ class RacingGui:
             webbrowser.open(info.download_url)
         else:
             webbrowser.open(f"{SITE_URL}/#download")
+
+    def _download_and_install(self) -> None:
+        info = self.update_info
+        if info is None:
+            return
+        url = info.download_url or info.mirror_url
+        if not url:
+            messagebox.showwarning("更新", "没有可用的下载地址，请使用官网下载。")
+            return
+        self.install_btn.configure(state="disabled")
+        self.update_status_label.configure(text="正在下载更新 ...", fg=TEXT)
+
+        def worker() -> None:
+            try:
+                dest = DOWNLOADS_DIR / f"ARacing-{info.version}-win64-setup.exe"
+                download_update(
+                    url,
+                    dest,
+                    info.sha256,
+                    progress=lambda done, total: self.result_queue.put(
+                        ("install_progress", (done, total), None)
+                    ),
+                )
+                self.result_queue.put(("install_ready", str(dest), info))
+            except Exception as exc:
+                self.result_queue.put(("install_error", str(exc), None))
+
+        threading.Thread(target=worker, daemon=True, name="gui-update-download").start()
+
+    def _on_install_progress(self, done: int, total: int) -> None:
+        if total > 0:
+            percent = min(100, int(done * 100 / total))
+            self.update_status_label.configure(
+                text=f"正在下载更新 {percent}%   （{done / 1048576:.1f}/{total / 1048576:.1f} MB）",
+                fg=TEXT,
+            )
+        else:
+            self.update_status_label.configure(
+                text=f"正在下载更新 {done / 1048576:.1f} MB", fg=TEXT
+            )
+
+    def _on_install_ready(self, path: str, info: UpdateInfo) -> None:
+        self.install_btn.configure(state="normal")
+        self.update_status_label.configure(text=f"v{info.version} 安装包已下载", fg=OK)
+        if not messagebox.askyesno(
+            "安装更新",
+            f"已下载 v{info.version} 安装包。\n\n是否立即安装？安装程序会关闭当前控制台。",
+        ):
+            return
+        try:
+            subprocess.Popen([path, "/SILENT"], cwd=str(Path(path).parent))
+        except Exception as exc:
+            messagebox.showerror("安装失败", str(exc))
+            return
+        self.root.after(500, self._on_close)
+
+    def _on_install_error(self, message: str) -> None:
+        self.install_btn.configure(state="normal")
+        self.update_status_label.configure(text=f"下载失败：{message}", fg=WARN)
+        messagebox.showerror("更新下载失败", message + "\n\n可点击“官网下载”手动下载。")
 
     # ---------- devices ----------
 

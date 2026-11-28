@@ -1,5 +1,5 @@
 #define MyAppName "ARacing"
-#define MyAppVersion "0.7.0"
+#define MyAppVersion "0.8.0"
 #define MyAppPublisher "ARacing Project"
 #define MyAppURL "https://github.com/Alinyu330/aracing"
 #define MyAppExeName "ARacing.exe"
@@ -25,10 +25,10 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}
-VersionInfoVersion=0.7.0.0
+VersionInfoVersion=0.8.0.0
 VersionInfoDescription=ARacing 赛车游戏视觉自动驾驶
 VersionInfoProductName=ARacing
-VersionInfoProductVersion=0.7.0
+VersionInfoProductVersion=0.8.0
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"

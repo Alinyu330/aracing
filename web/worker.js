@@ -1,4 +1,4 @@
-const VERSION = "0.7.0";
+const VERSION = "0.8.0";
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 const FILES = {

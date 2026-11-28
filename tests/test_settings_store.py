@@ -91,6 +91,34 @@ class SettingsStoreTests(unittest.TestCase):
         self.assertEqual(cfg2.control.max_speed_kmh, 123.0)
         self.assertAlmostEqual(cfg2.route.blend, 0.4)
 
+    def test_upgrades_legacy_route_defaults(self) -> None:
+        data = yaml.safe_load(_default_config().read_text(encoding="utf-8"))
+        data["route"].update(settings_store._LEGACY_ROUTE_DEFAULTS)
+        user_path = settings_store.USER_CONFIG
+        user_path.parent.mkdir(parents=True, exist_ok=True)
+        user_path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+
+        cfg, _, _ = settings_store.load_effective_config(self.app_dir)
+        self.assertEqual(cfg.route.blue_s_min, 100)
+        self.assertEqual(cfg.route.blue_v_min, 120)
+        self.assertAlmostEqual(cfg.route.min_confidence, 0.15)
+        self.assertEqual(cfg.route.ground_crop, (0.02, 0.0, 0.98, 0.70))
+        saved = yaml.safe_load(user_path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["route"]["blue_s_min"], 100)
+        self.assertEqual(saved["route"]["ground_crop"][3], 0.70)
+
+    def test_keeps_custom_route_values(self) -> None:
+        data = yaml.safe_load(_default_config().read_text(encoding="utf-8"))
+        data["route"].update(settings_store._LEGACY_ROUTE_DEFAULTS)
+        data["route"]["blue_s_min"] = 150
+        user_path = settings_store.USER_CONFIG
+        user_path.parent.mkdir(parents=True, exist_ok=True)
+        user_path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+
+        cfg, _, _ = settings_store.load_effective_config(self.app_dir)
+        self.assertEqual(cfg.route.blue_s_min, 150)
+        self.assertEqual(cfg.route.min_pixels, 120)
+
     def test_save_creates_backup_and_mirror(self) -> None:
         raw = settings_store.read_effective(self.app_dir)
         raw["control"]["max_speed_kmh"] = 150

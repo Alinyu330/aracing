@@ -18,7 +18,10 @@
         "Windows 安装包、便携版、Android 伴侣 App",
         "已知限制：无 GUI、默认只抓屏幕下方中央区域，不支持蓝色导航线跟随"
       ],
-      "launch_args": ["run", "--debug"],
+      "launch_args": [
+        "run",
+        "--debug"
+      ],
       "has_gui": false,
       "config": "configs/v0.2.0.yaml",
       "assets": {
@@ -56,7 +59,9 @@
         "保留 v0.2.0 的感知、建图与弯前制动",
         "已知限制：仍未识别蓝色导航线，抓屏未包含左下角小地图"
       ],
-      "launch_args": ["gui"],
+      "launch_args": [
+        "gui"
+      ],
       "has_gui": true,
       "config": "configs/v0.3.0.yaml",
       "assets": {
@@ -95,7 +100,9 @@
         "修复：导航线无法识别、跟随绿色景物拟合、抓屏漏掉小地图",
         "已知限制：设置仍随安装包覆盖，暂不支持历史版本回退安装"
       ],
-      "launch_args": ["gui"],
+      "launch_args": [
+        "gui"
+      ],
       "has_gui": true,
       "config": "configs/v0.4.0.yaml",
       "assets": {
@@ -132,7 +139,9 @@
         "安装包升级自动迁移旧 config.yaml",
         "修复更新/回退后设置被覆盖、旧版本读取新配置报错"
       ],
-      "launch_args": ["gui"],
+      "launch_args": [
+        "gui"
+      ],
       "has_gui": true,
       "config": "configs/v0.5.0.yaml",
       "assets": {
@@ -168,7 +177,9 @@
         "控制台界面优化：卡片、状态点、按钮与日志区",
         "继承 v0.5.0 的设置持久化与历史回退"
       ],
-      "launch_args": ["gui"],
+      "launch_args": [
+        "gui"
+      ],
       "has_gui": true,
       "config": "configs/v0.6.0.yaml",
       "assets": {
@@ -188,6 +199,43 @@
           "name": "ARacing-Companion-0.6.0.apk",
           "url": "https://github.com/Alinyu330/aracing/releases/download/v0.6.0/ARacing-Companion-0.6.0.apk",
           "sha256": "12a890397182a09c889c4b8ca7232dc01e54706b3a8073ec2d8e294bb4e112e1",
+          "size": 37348
+        }
+      }
+    },
+    {
+      "version": "0.7.0",
+      "published_at": "2026-11-29",
+      "release_url": "https://github.com/Alinyu330/aracing/releases/tag/v0.7.0",
+      "summary": "实验性内存读取与更聪明的控车",
+      "notes": [
+        "自动查找 Forza 进程并动态扫描速度字段",
+        "加速度前馈、横向 G 限速、RPM 保护",
+        "侧滑角与横向 G 动态量",
+        "设置页内存读取开关，默认关闭"
+      ],
+      "launch_args": [
+        "gui"
+      ],
+      "has_gui": true,
+      "config": "configs/v0.7.0.yaml",
+      "assets": {
+        "portable": {
+          "name": "ARacing-0.7.0-win64-portable.zip",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-0.7.0-win64-portable.zip",
+          "sha256": "f135197da128dd51c87bdd63c75ce2ce126988bbab16f84752c69622adee66d1",
+          "size": 92672933
+        },
+        "setup": {
+          "name": "ARacing-0.7.0-win64-setup.exe",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-0.7.0-win64-setup.exe",
+          "sha256": "10dcee641aa3d2ee8c469d219d59ffce921d4e721d444432d2ab4de43f49c90a",
+          "size": 67283422
+        },
+        "apk": {
+          "name": "ARacing-Companion-0.7.0.apk",
+          "url": "https://github.com/Alinyu330/aracing/releases/download/v0.7.0/ARacing-Companion-0.7.0.apk",
+          "sha256": "48be5e6ac6479f80c9bb0ab29a4ed6c9decdcfe315158a03a6a8e6adc540ef90",
           "size": 37348
         }
       }

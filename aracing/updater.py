@@ -1,11 +1,15 @@
-"""GitHub Release 更新检查。只提示，不自动安装。"""
+"""更新检查与安装包下载（下载后由界面确认安装）。"""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
 
 REPO_SLUG = "Alinyu330/aracing"
 _SITE = "https://aracing.formatforge.asia"
@@ -36,6 +40,8 @@ class UpdateInfo:
     mirror_url: str = ""
     notes: str = ""
     published_at: str = ""
+    sha256: str = ""
+    size: int = 0
 
 
 def parse_version(text: str) -> tuple[int, int, int]:
@@ -81,6 +87,8 @@ def _parse_static(data: dict) -> UpdateInfo | None:
         mirror_url=mirror_url,
         notes=str(data.get("notes", "")),
         published_at=str(data.get("published_at", "")),
+        sha256=str(data.get("sha256", "")).strip().lower(),
+        size=int(data.get("size", 0) or 0),
     )
 
 
@@ -90,16 +98,26 @@ def _parse_api(data: dict) -> UpdateInfo | None:
     if not tag or not release_url:
         return None
     download_url = ""
+    sha256 = ""
+    size = 0
     for asset in data.get("assets", []) or []:
         name = str(asset.get("name", "")).lower()
         if name.endswith(".exe") and "setup" in name:
             download_url = str(asset.get("browser_download_url", ""))
+            digest = str(asset.get("digest", "") or "")
+            if digest.startswith("sha256:"):
+                sha256 = digest.split(":", 1)[1].strip().lower()
+            size = int(asset.get("size", 0) or 0)
             break
     if not download_url:
         for asset in data.get("assets", []) or []:
             name = str(asset.get("name", "")).lower()
             if name.endswith(".exe"):
                 download_url = str(asset.get("browser_download_url", ""))
+                digest = str(asset.get("digest", "") or "")
+                if digest.startswith("sha256:"):
+                    sha256 = digest.split(":", 1)[1].strip().lower()
+                size = int(asset.get("size", 0) or 0)
                 break
     mirror_url = (_MIRROR + download_url) if download_url else ""
     return UpdateInfo(
@@ -109,6 +127,8 @@ def _parse_api(data: dict) -> UpdateInfo | None:
         mirror_url=mirror_url,
         notes=str(data.get("body", "")),
         published_at=str(data.get("published_at", "")),
+        sha256=sha256,
+        size=size,
     )
 
 
@@ -142,3 +162,41 @@ def check_for_update(current_version: str, timeout: float = 5.0) -> UpdateInfo |
     if is_newer(current_version, latest.version):
         return latest
     return None
+
+
+def download_update(
+    url: str,
+    dest: str | Path,
+    expected_sha256: str = "",
+    progress: Callable[[int, int], None] | None = None,
+    timeout: float = 30.0,
+) -> Path:
+    """下载安装包到 dest，校验 SHA256，返回最终路径。"""
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    temp = dest.with_suffix(dest.suffix + ".part")
+    request = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+    hasher = hashlib.sha256()
+    total = 0
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            length = int(response.headers.get("Content-Length") or 0)
+            with open(temp, "wb") as handle:
+                while True:
+                    chunk = response.read(256 * 1024)
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+                    hasher.update(chunk)
+                    total += len(chunk)
+                    if progress is not None:
+                        progress(total, length)
+    except Exception:
+        temp.unlink(missing_ok=True)
+        raise
+    digest = hasher.hexdigest().lower()
+    if expected_sha256 and digest != expected_sha256.strip().lower():
+        temp.unlink(missing_ok=True)
+        raise UpdateError("安装包 SHA256 校验失败，已删除下载文件")
+    os.replace(temp, dest)
+    return dest
