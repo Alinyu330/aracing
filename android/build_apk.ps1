@@ -47,7 +47,7 @@ package com.aracing.companion;
 final class BuildConfig {
     static final String VERSION = "$Version";
     static final String RELEASE_URL = "$releaseUrl";
-    static final String MIRROR_PREFIX = "https://ghfast.top/";
+    static final String MIRROR_PREFIX = "https://gh-proxy.com/";
 }
 "@
 [System.IO.File]::WriteAllText($buildConfig, $buildConfigText, (New-Object System.Text.UTF8Encoding($false)))

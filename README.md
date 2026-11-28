@@ -15,17 +15,17 @@ ARacing 通过屏幕视觉 + 游戏遥测控制赛车：实时分割路面、拟
 
 ## 下载
 
-| 平台 | 文件 | GitHub | 国内加速（ghfast） |
+| 平台 | 文件 | GitHub | 国内加速（gh-proxy） |
 |---|---|---|---|
-| Windows 安装包 | `ARacing-0.2.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-setup.exe) | [加速下载](https://ghfast.top/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-setup.exe) |
-| Windows 便携版 | `ARacing-0.2.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-portable.zip) | [加速下载](https://ghfast.top/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-portable.zip) |
-| Android 伴侣 App | `ARacing-Companion-0.2.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-Companion-0.2.0.apk) | [加速下载](https://ghfast.top/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-Companion-0.2.0.apk) |
-| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/SHA256SUMS.txt) | [加速下载](https://ghfast.top/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/SHA256SUMS.txt) |
+| Windows 安装包 | `ARacing-0.2.0-win64-setup.exe` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-setup.exe) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-setup.exe) |
+| Windows 便携版 | `ARacing-0.2.0-win64-portable.zip` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-portable.zip) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-0.2.0-win64-portable.zip) |
+| Android 伴侣 App | `ARacing-Companion-0.2.0.apk` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-Companion-0.2.0.apk) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/ARacing-Companion-0.2.0.apk) |
+| 校验文件 | `SHA256SUMS.txt` | [下载](https://github.com/Alinyu330/aracing/releases/download/v0.2.0/SHA256SUMS.txt) | [加速下载](https://gh-proxy.com/https://github.com/Alinyu330/aracing/releases/download/v0.2.0/SHA256SUMS.txt) |
 
 **国内加速说明**
 
-- 上面链接使用 `ghfast.top` 公共加速；如果失效，可把 GitHub 链接粘贴到
-  `https://gh-proxy.com/` 或 `https://ghproxy.net/` 前面。
+- 上面链接使用 `gh-proxy.com` 公共加速（已验证可访问）；如果失效，可改用
+  `https://ghproxy.net/` 或 `https://ghfast.top/`。
 - 仍无法下载时，打开 [Releases](https://github.com/Alinyu330/aracing/releases) 页面手动选择资产。
 - 加速域名属于社区服务，稳定性不由本项目保证。
 
@@ -153,9 +153,9 @@ py -3.13 -m aracing track info --map tracks/session_xxx.json
 
 GitHub Release 在部分网络下较慢。推荐顺序：
 
-1. README 顶部的 **ghfast** 加速链接。
-2. `https://gh-proxy.com/` + 原始 GitHub 链接。
-3. `https://ghproxy.net/` + 原始 GitHub 链接。
+1. README 顶部的 **gh-proxy.com** 加速链接（已验证可访问）。
+2. `https://ghproxy.net/` + 原始 GitHub 链接。
+3. `https://ghfast.top/` + 原始 GitHub 链接（部分地区可能超时）。
 4. 打开 Releases 页面手动下载。
 
 如果所有加速都不可用，可以先把 GitHub 链接复制到浏览器，或使用你已有的下载工具。

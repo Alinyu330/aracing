@@ -11,8 +11,8 @@
 | Android 伴侣 App | `ARacing-Companion-0.2.0.apk` |
 | 校验 | `SHA256SUMS.txt` |
 
-国内加速：把 GitHub 资产链接粘贴到 `https://ghfast.top/`、`https://gh-proxy.com/`
-或 `https://ghproxy.net/` 前面。README 已提供现成链接。
+国内加速：README 顶部已提供 `gh-proxy.com` 现成链接（已验证可访问），也可改用
+`https://ghproxy.net/` 或 `https://ghfast.top/`。
 
 ## 亮点
 
